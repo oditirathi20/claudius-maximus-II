@@ -58,7 +58,7 @@ class DocStore:
         if suffix not in SUPPORTED:
             raise ValueError(f"unsupported document type: {path.name}")
         if suffix == ".pdf":
-            import fitz  # PyMuPDF
+            import pymupdf as fitz
 
             with fitz.open(path) as pdf:
                 return [page.get_text("text", sort=True) for page in pdf]

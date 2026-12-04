@@ -1,0 +1,26 @@
+NORTHGATE SWITCHGEAR CO. - PRODUCT SUBMITTAL
+Project Alpha main distribution lineup. Synthetic document created for testing.
+
+SUMMARY OF OFFER
+- Metal-enclosed low voltage switchgear, drawout power circuit breakers.
+- Listed to UL 1558.
+- Shop drawings, bill of material and O&M manuals are included.
+- Warranty: 24 months from startup.
+---PAGE---
+RATING TABLE
+Rated voltage: 635 V
+Frequency: 60 Hz
+Main bus continuous current: 4000 A
+Short-circuit current rating: 65 kA
+Lineup load capacity: 2500 kVA at 0.8 power factor
+Enclosure depth: 1524 mm
+
+CONSTRUCTION
+Bus bars: silver-plated copper.
+Metering: PowerSight PM-900 power meters.
+Rear covers include infrared inspection windows.
+---PAGE---
+CERTIFICATIONS AND TESTING
+UL 1558 listing certificate attached as Appendix 1.
+Factory acceptance testing will be performed and may be witnessed by the
+purchaser prior to shipment.

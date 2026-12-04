@@ -26,3 +26,10 @@
   - Model calls are recorded in `.state/llm_calls.jsonl` (`KAYA_COSTS_PATH`),
     not the SQLite `llm_calls` table, which has no `job_id` column.
   - Confidence weights are uncalibrated starting values.
+- 2026-12-04: Compliance checker implemented. Differences from
+  docs/compliance_checker.md: `check_single` also takes `report_id`; reports
+  are saved as JSON in `.state/compliance/` (`KAYA_REPORTS_DIR`); document ids
+  passed to the MCP tools are paths relative to `KAYA_PROJECT_DIR`;
+  contradiction detection covers numeric attributes only; any offered
+  substitute goes to a human even where the spec allows "approved equal".
+  Sample data is generated from `data/sources/` by `data/build_documents.py`.

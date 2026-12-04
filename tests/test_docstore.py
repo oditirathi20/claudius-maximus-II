@@ -1,5 +1,5 @@
 """Document store: page indexing for PDF, text and CSV."""
-import fitz
+import pymupdf as fitz
 import pytest
 
 from common.docstore import DocStore

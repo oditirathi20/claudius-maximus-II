@@ -1,0 +1,24 @@
+VOLTLINE SYSTEMS - TECHNICAL SUBMITTAL
+Project Alpha main distribution lineup. Synthetic document created for testing.
+
+AT A GLANCE
+Main bus rating: 4000 A
+Rated voltage: 600 V
+Drawout circuit breakers throughout.
+Listed to UL 1558.
+---PAGE---
+DETAILED ELECTRICAL DATA
+Main bus rating: 3200 A
+Frequency: 60 Hz
+Short-circuit current rating: 100 kA
+Real load capacity: 2750 kW
+Enclosure depth: 68 in
+Bus bars: tin-plated copper.
+---PAGE---
+ACCESSORIES, DOCUMENTS AND CERTIFICATES
+Metering: we propose the GridEye G5 meter as an equal to the specified unit
+and consider this fully compliant.
+Seismic qualification certificate for the assembled lineup is included.
+Factory acceptance testing is performed and witnessed before shipment.
+Drawings, bill of material and operation and maintenance manuals provided.
+Warranty period: 12 months from shipment.
