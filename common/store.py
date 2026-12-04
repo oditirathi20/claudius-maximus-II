@@ -126,8 +126,12 @@ class Store:
                 agent       TEXT,
                 model       TEXT NOT NULL,
                 tokens      INTEGER NOT NULL DEFAULT 0,
+                tokens_in   INTEGER NOT NULL DEFAULT 0,
+                tokens_out  INTEGER NOT NULL DEFAULT 0,
                 latency     REAL NOT NULL DEFAULT 0,
                 cost        REAL NOT NULL DEFAULT 0,
+                job_id      TEXT,
+                run_id      TEXT,
                 prompt_hash TEXT
             );
             """
@@ -138,6 +142,9 @@ class Store:
     def conn(self) -> sqlite3.Connection:
         """Shared connection, for components that add their own tables."""
         return self._conn
+
+    def commit(self) -> None:
+        self._conn.commit()
 
     def close(self) -> None:
         self._conn.close()
@@ -422,23 +429,35 @@ class Store:
 
     def record_llm_call(self, **kwargs: Any) -> None:
         tokens = kwargs.get("tokens")
+        tokens_in = kwargs.get("tokens_in")
+        tokens_out = kwargs.get("tokens_out")
         if tokens is None:
-            tokens = int(kwargs.get("tokens_in", 0)) + int(kwargs.get("tokens_out", 0))
+            tokens = int(tokens_in or 0) + int(tokens_out or 0)
+        if tokens_in is None:
+            tokens_in = max(int(tokens) - int(tokens_out or 0), 0)
+        if tokens_out is None:
+            tokens_out = max(int(tokens) - int(tokens_in), 0)
         self._conn.execute(
             "INSERT INTO llm_calls "
-            "(call_id, agent, model, tokens, latency, cost, prompt_hash) "
-            "VALUES (?,?,?,?,?,?,?) "
+            "(call_id, agent, model, tokens, tokens_in, tokens_out, latency, cost, "
+            "job_id, run_id, prompt_hash) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?) "
             "ON CONFLICT(call_id) DO UPDATE SET "
             "agent=excluded.agent, model=excluded.model, tokens=excluded.tokens, "
-            "latency=excluded.latency, cost=excluded.cost, "
-            "prompt_hash=excluded.prompt_hash",
+            "tokens_in=excluded.tokens_in, tokens_out=excluded.tokens_out, "
+            "latency=excluded.latency, cost=excluded.cost, job_id=excluded.job_id, "
+            "run_id=excluded.run_id, prompt_hash=excluded.prompt_hash",
             (
                 kwargs.get("call_id"),
                 kwargs.get("agent"),
                 kwargs.get("model", ""),
                 int(tokens),
+                int(tokens_in),
+                int(tokens_out),
                 float(kwargs.get("latency", 0)),
                 float(kwargs.get("cost", 0)),
+                kwargs.get("job_id"),
+                kwargs.get("run_id"),
                 kwargs.get("prompt_hash"),
             ),
         )

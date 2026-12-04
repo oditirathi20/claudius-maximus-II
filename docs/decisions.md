@@ -47,3 +47,12 @@
   - Approvals are rows of kind `watchdog_message`; set their status to
     approved/rejected and the watchdog applies it to the mock outbox.
   - `Store.conn` property added so the watchdog can keep its own `wd_*` tables.
+- 2026-12-04: Merged the `denver` branch into main. Two implementations of
+  `common/` existed; kept the one already on main (the other accepted partial
+  numbers as verified quotes, e.g. "500 kW" against "1500 kW", its fake model
+  provider made up goal fields, and it recorded zero tokens and cost). Kept
+  from `denver`: the goal parser (two unsupported arguments removed), and the
+  extra `llm_calls` columns plus `Store.commit()`. Its test_costs, test_llm and
+  test_logging tested the replaced code and were removed (see commit 854045e);
+  test_goal_parser was rewritten to use `llm.set_fake`. Model calls are still
+  recorded by `common.costs.CostTracker` (JSONL), not in `llm_calls`.
