@@ -43,6 +43,7 @@ Rules:
 - type "numeric" when there is a number to compare. Give operator (min, max, equal, range), value and unit exactly as written (do not convert units), value_max for ranges, tolerance only if stated.
 - Otherwise operator is "present".
 - mandatory is false for preferences (should, may).
+- Do not skip any sentence containing shall, must or should.
 - quote: the exact sentence or line from one page that states the requirement; page: its page number.
 
 {pages}"""
@@ -57,15 +58,37 @@ def is_mandatory(quote: str, model_says: bool) -> bool:
     return model_says
 
 
-def extract(deps: Deps, spec_doc_id: str, section: str | None = None) -> tuple[list[dict], list[dict]]:
-    """Return (requirements, rejected). Rejected ones had a quote not on the page."""
+def uncovered(deps: Deps, spec_doc_id: str, accepted: list[dict]) -> list[Evidence]:
+    """Sentences with shall/must/should that no accepted requirement quotes."""
+    quoted = [(r["spec_evidence"]["page"], normalize(r["spec_evidence"]["quote"])) for r in accepted]
+    left = []
+    for page in range(1, deps.store.page_count(spec_doc_id) + 1):
+        for sentence in re.split(r"(?<=\.)\s+", deps.store.get_page_normalized(spec_doc_id, page)):
+            if not re.search(r"\b(shall|must|should)\b", sentence):
+                continue
+            if any(p == page and (q in sentence or sentence in q) for p, q in quoted):
+                continue
+            probe = Evidence(doc_id=spec_doc_id, page=page, quote=sentence)
+            span = verify(probe, deps.store).span
+            if span:
+                raw = deps.store.get_page(spec_doc_id, page)[span[0] : span[1]]
+                left.append(probe.model_copy(update={"quote": raw, "verified": True}))
+    return left
+
+
+def extract(deps: Deps, spec_doc_id: str, section: str | None = None) -> tuple[list[dict], list[dict], list[dict]]:
+    """Return (requirements, rejected, uncovered_clauses).
+
+    Rejected ones had a quote not on the page. Uncovered clauses state an
+    obligation that no requirement captured, even after asking again.
+    """
     accepted: list[dict] = []
     rejected: list[dict] = []
     scope = f" Only consider section {section}." if section else ""
     seen: set[tuple[str, str]] = set()
-    for block in deps.page_blocks(spec_doc_id):
-        reply = deps.ask(PROMPT.format(section=scope, pages=block), RawRequirements)
-        for raw in reply.requirements:
+
+    def collect(block: str) -> None:
+        for raw in deps.ask(PROMPT.format(section=scope, pages=block), RawRequirements).requirements:
             key = (normalize(raw.text), normalize(raw.quote))
             if key in seen:
                 continue
@@ -85,7 +108,19 @@ def extract(deps: Deps, spec_doc_id: str, section: str | None = None) -> tuple[l
                 and (not raw.tolerance or states_number(raw.quote, raw.tolerance))
             )
             item["mandatory"] = is_mandatory(raw.quote, raw.mandatory)
+            if re.search(r"\b(certificat\w*|listed|listing)\b", normalize(raw.quote)):
+                item["type"] = "certification"
             item["req_id"] = f"q-{len(accepted) + 1:03d}"
             item["spec_evidence"] = evidence.model_copy(update={"verified": True}).model_dump()
             accepted.append(item)
-    return accepted, rejected
+
+    for block in deps.page_blocks(spec_doc_id):
+        collect(block)
+    # A named section legitimately leaves other clauses out, so only check whole documents.
+    if section:
+        return accepted, rejected, []
+    missed = uncovered(deps, spec_doc_id, accepted)
+    if missed:
+        collect("\n".join(f"=== PAGE {c.page} ===\n{c.quote}" for c in missed))
+        missed = uncovered(deps, spec_doc_id, accepted)
+    return accepted, rejected, [c.model_dump() for c in missed]

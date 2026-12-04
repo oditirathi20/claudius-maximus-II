@@ -41,8 +41,8 @@ def extract_requirements(spec_doc_id: str, section: str | None = None, job_id: s
 
     def run() -> dict:
         deps = _deps(job_id)
-        found, rejected = requirements.extract(deps, deps.ingest(spec_doc_id), section)
-        return {"requirements": found, "rejected_requirements": rejected}
+        found, rejected, missed = requirements.extract(deps, deps.ingest(spec_doc_id), section)
+        return {"requirements": found, "rejected_requirements": rejected, "uncovered_clauses": missed}
 
     return _safe(run)
 

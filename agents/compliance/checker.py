@@ -92,7 +92,7 @@ def check_submittal(deps: Deps, spec_path: str, submittal_path: str, section: st
     spec_id, sub_id = deps.ingest(spec_path), deps.ingest(submittal_path)
     if spec_id == sub_id:
         raise ValueError("spec and submittal must be different documents")
-    reqs, rejected = requirements.extract(deps, spec_id, section)
+    reqs, rejected, missed = requirements.extract(deps, spec_id, section)
     if not reqs:
         raise ValueError(f"no verifiable requirements found in {spec_id}")
     matches = matcher.find_matches(deps, reqs, sub_id)
@@ -102,6 +102,14 @@ def check_submittal(deps: Deps, spec_path: str, submittal_path: str, section: st
     results = report.sort_results(results)
     certificates = cert_check.check(reqs, results)
     findings = _findings(reqs, results) + conflicts
+    findings += [
+        Finding(
+            finding_id=f"cc-u{n:03d}", type="info", status="needs_human", confidence=0.0,
+            summary=f"Spec clause not checked, review by hand: {c['quote']}",
+            evidence=[Evidence(**c)], recommended_action="Engineer to review",
+        )
+        for n, c in enumerate(missed, 1)
+    ]
 
     digest = hashlib.sha256("|".join([deps.job_id, spec_id, sub_id, section or ""]).encode()).hexdigest()
     report_id = f"cr-{digest[:12]}"
@@ -115,12 +123,13 @@ def check_submittal(deps: Deps, spec_path: str, submittal_path: str, section: st
         "certs": certificates,
         "contradictions": [f.model_dump() for f in conflicts],
         "rejected_requirements": rejected,
+        "uncovered_clauses": missed,
         "pages_searched": deps.store.page_count(sub_id),
     }
     _save(report_id, result)
     return Envelope(
         agent=AGENT, version=VERSION, job_id=deps.job_id, findings=findings, result=result,
-        needs_human=bool(rejected or conflicts or any(r["needs_human"] for r in results)),
+        needs_human=bool(rejected or missed or conflicts or any(r["needs_human"] for r in results)),
         run_meta=deps.tracker.run_meta(deps.calls[first_call:], time.monotonic() - started),
     )
 

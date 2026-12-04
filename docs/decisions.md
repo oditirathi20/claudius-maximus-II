@@ -56,3 +56,12 @@
   test_logging tested the replaced code and were removed (see commit 854045e);
   test_goal_parser was rewritten to use `llm.set_fake`. Model calls are still
   recorded by `common.costs.CostTracker` (JSONL), not in `llm_calls`.
+- 2026-12-04: First real-model run of S2 (gpt-4o-mini) caught 3/6 planted
+  traps. Causes: the model relabelled kVA as kW; it matched a UL listing
+  certificate to the seismic requirement; extraction skipped spec clauses; it
+  omitted values and confidence. Changes: code reads value and unit from the
+  quote; certification quotes must name the certificate; shall/must/should
+  clauses no requirement covers are re-asked and then listed for a human; a
+  second look for unmatched requirements; a "missing" verdict with a closely
+  related line goes to a human. After these changes S2 scores 6/6. These fixes
+  were made after seeing S2, so it is no longer an unseen test.

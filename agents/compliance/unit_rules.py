@@ -62,6 +62,39 @@ def states_number(text: str, value: float) -> bool:
     return any(math.isclose(abs(value), n, rel_tol=1e-9) for n in numbers_in(text))
 
 
+def quantities(text: str) -> list[tuple[float, str]]:
+    """(value, unit) pairs where a recognised unit directly follows a number."""
+    found = []
+    for m in re.finditer(r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)[\s-]*(\u00b0?[A-Za-z%]+)", text):
+        if parse_unit(m.group(2)):
+            found.append((float(m.group(1).replace(",", "")), m.group(2)))
+    return found
+
+
+def read_offer(quote: str, value: float | None, required_unit: str | None) -> tuple[float, str] | None:
+    """Read the offered number and unit from the quote itself, not from the model.
+
+    Uses the unit written after the model's value; if the model gave no usable
+    value, the only quantity of a comparable kind. None if neither applies.
+    """
+    pairs = quantities(quote)
+    if value is not None:
+        for v, unit in pairs:
+            if math.isclose(v, abs(value), rel_tol=1e-9):
+                return v, unit
+        if states_number(quote, value):
+            return None
+    wanted = parse_unit(required_unit)
+    if wanted is None:
+        return None
+    power = {"real_power", "apparent_power"}
+    same = [
+        (v, u) for v, u in pairs
+        if parse_unit(u)[0] == wanted[0] or {parse_unit(u)[0], wanted[0]} <= power
+    ]
+    return same[0] if len(same) == 1 else None
+
+
 def normalize_power(value: float, unit: str, power_factor: float = 1.0) -> float:
     """Return value in kW (convert kVA with power factor when given)."""
     parsed = parse_unit(unit)

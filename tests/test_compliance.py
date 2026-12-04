@@ -128,3 +128,42 @@ def test_paths_and_report_ids_are_checked(deps) -> None:
         deps.ingest("../../README.md")
     with pytest.raises(ValueError):
         checker.load_report("../../x")
+
+
+def test_code_reads_the_unit_and_value_from_the_quote(deps) -> None:
+    from agents.compliance.unit_rules import read_offer
+
+    quote = "Lineup load capacity: 2500 kVA at 0.8 power factor"
+    assert read_offer(quote, 2500, "kW") == (2500, "kVA")  # whatever unit the model claims
+    assert read_offer("Rated voltage: 600 V", None, "V") == (600, "V")
+    assert read_offer("Ratings 600 V and 635 V", None, "V") is None
+    assert read_offer("Frequency: 60 Hz", 50, "Hz") == (60, "Hz")  # invented value ignored
+
+
+def test_skipped_spec_clauses_and_related_lines_go_to_a_human(deps) -> None:
+    from agents.compliance import matcher
+
+    env = checker.check_submittal(deps, SPEC, "submittals/subA.pdf")
+    clauses = " ".join(c["quote"] for c in env.result["uncovered_clauses"])
+    assert "drawout" in clauses and "silver-plated" in clauses  # the script omits both
+    assert any(f.finding_id.startswith("cc-u") for f in env.findings)
+    deps.ingest("submittals/subA.pdf")
+    near = matcher.related_line(deps, "subA.pdf", {"text": "Enclosure depth shall not exceed 72 in."})
+    assert near and "Enclosure depth" in near.quote
+    assert matcher.related_line(deps, "subA.pdf", {"text": "Seismic qualification certificate for the assembled lineup"}) is None
+
+
+def test_another_certificate_does_not_count(deps) -> None:
+    from agents.compliance import matcher
+
+    deps.ingest(SPEC)
+    deps.ingest("submittals/subA.pdf")
+    spec = {"doc_id": "26_13_00_switchgear.pdf", "page": 1, "quote": "seismic qualification certificate"}
+    seismic = dict(req_id="q-1", type="certification", operator="present", mandatory=True,
+                   text="Seismic qualification certificate", spec_evidence=spec)
+    wrong = matcher.RawMatch(**m("q-1", "UL 1558 listing certificate attached as Appendix 1.", 3))
+    result = matcher.decide(deps, seismic, wrong, "subA.pdf")
+    assert (result["verdict"], result["blocking"], result["submittal_evidence"]) == ("missing", True, None)
+    listing = {**seismic, "spec_evidence": {**spec, "quote": "Switchgear shall be listed to UL 1558."}}
+    right = matcher.RawMatch(**m("q-1", "Listed to UL 1558.", 1))
+    assert matcher.decide(deps, listing, right, "subA.pdf")["verdict"] == "complies"

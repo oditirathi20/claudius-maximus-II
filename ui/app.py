@@ -223,6 +223,9 @@ def report_section(report: dict) -> str:
     if report["rejected_requirements"]:
         items = "".join(f"<li>{e(x['text'])} ({e(x['reason'])})</li>" for x in report["rejected_requirements"])
         body += f"<h2>Dropped: quote not found in the spec</h2><ul>{items}</ul>"
+    if report.get("uncovered_clauses"):
+        body += "<h2>Not checked: review these spec clauses by hand</h2>"
+        body += "".join(evidence_html(c) for c in report["uncovered_clauses"])
     return section(f"{report['submittal_doc_id']} against {report['spec_doc_id']}", body)
 
 
