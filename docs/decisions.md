@@ -1,0 +1,18 @@
+# decisions.md — every deviation from the plan
+
+- 2026-12-04: Repo scaffolded per STRUCTURE.md. Component docs moved from
+  repo root into `docs/`. `common/schemas.py` implemented from the
+  shared_infrastructure §1 draft (frozen). `Impact` extended with optional
+  `slack_days` for watchdog findings; `VerifyResult`, `Budget`, and
+  `JobReport` added to schemas so all components import from one place.
+- 2026-12-04: Root PROJECT.md replaced with the canonical master brief from
+  kaya-project-docs.zip (the scaffold had a condensed substitute). STRUCTURE.md
+  remains authoritative for repo layout.
+- 2026-12-04: `.env`/`.env.example` standardized on `OPENAI_API_KEY` (matches the
+  real key already in `.env`, mode 600); `KAYA_LLM_PROVIDER=openai` is the
+  default with `fake` as an offline fallback; `openai` and `python-dotenv`
+  added to dependencies. Tests that call the LLM use the real OpenAI API
+  through the disk cache so re-runs are reproducible and free.
+- 2026-12-04: Task board (~/AI/local_agents/tasks/tasks.json) seeded with
+  T27-T47: the conductor (PROJECT.md section 6.1) broken into 21 build/test
+  tasks for the headless runner; all work happens in this repo.

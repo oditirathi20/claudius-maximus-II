@@ -1,0 +1,4 @@
+{
+  "note": "Ground truth per scenario. Write BEFORE running the system. Format: docs/scenarios_and_data.md §4.",
+  "scenarios": {}
+}

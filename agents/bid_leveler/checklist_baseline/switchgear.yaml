@@ -1,0 +1,38 @@
+# Baseline scope rows for switchgear (docs/bid_leveler.md §5).
+# One file per equipment type; a second type (e.g. chiller) is a new file.
+equipment_type: switchgear
+rows:
+  - id: r-001
+    label: Freight and delivery terms
+  - id: r-002
+    label: Installation
+  - id: r-003
+    label: Startup and commissioning
+  - id: r-004
+    label: Factory acceptance testing (FAT)
+  - id: r-005
+    label: Site acceptance testing (SAT) support
+  - id: r-006
+    label: Spare parts
+  - id: r-007
+    label: Training
+  - id: r-008
+    label: O&M manuals and documentation
+  - id: r-009
+    label: Warranty length and scope
+  - id: r-010
+    label: Taxes and duties
+  - id: r-011
+    label: Price validity
+  - id: r-012
+    label: Payment terms
+  - id: r-013
+    label: Escalation/surcharge clauses
+  - id: r-014
+    label: Partial shipment
+  - id: r-015
+    label: Lead time
+  - id: r-016
+    label: Accessories named in spec
+  - id: r-017
+    label: Required certifications
