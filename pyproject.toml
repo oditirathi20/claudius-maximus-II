@@ -20,7 +20,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["common*", "conductor*", "agents*"]
+include = ["common*", "conductor*", "agents*", "ui*"]
 
 [project.scripts]
 conductor = "conductor.main:main"
