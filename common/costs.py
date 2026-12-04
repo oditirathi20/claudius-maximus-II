@@ -2,92 +2,127 @@
 
 `eval/report.md` and the README quote these numbers.
 See docs/shared_infrastructure.md §6.
+
+Calls are appended to a JSONL file (KAYA_COSTS_PATH) so totals survive
+restarts and include calls from every server process.
 """
 from __future__ import annotations
 
+import json
+import os
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 
-def _agg(rows: list[dict]) -> dict:
-    return {
-        "calls": len(rows),
-        "tokens_in": sum(r["tokens_in"] for r in rows),
-        "tokens_out": sum(r["tokens_out"] for r in rows),
-        "latency_s": sum(r["latency_s"] for r in rows),
-        "cost_usd": sum(r["cost_usd"] for r in rows),
-    }
+from .schemas import RunMeta
+
+# USD per 1M tokens (input, output). Check against the provider's price page
+# before quoting; override with KAYA_PRICE_IN / KAYA_PRICE_OUT.
+PRICES: dict[str, tuple[float, float]] = {
+    "gpt-4o-mini": (0.15, 0.60),
+    "gpt-4o": (2.50, 10.00),
+}
+DEFAULT_PATH = ".state/llm_calls.jsonl"
+
+
+def price(model: str, tokens_in: int, tokens_out: int) -> float | None:
+    """Cost in USD, or None if no price is known for the model."""
+    env_in, env_out = os.getenv("KAYA_PRICE_IN"), os.getenv("KAYA_PRICE_OUT")
+    if env_in and env_out:
+        rates = (float(env_in), float(env_out))
+    else:
+        # Longest prefix, so dated snapshots ("gpt-4o-mini-2024-07-18") match.
+        names = [m for m in PRICES if model == m or model.startswith(m + "-20")]
+        if not names:
+            return None
+        rates = PRICES[max(names, key=len)]
+    return (tokens_in * rates[0] + tokens_out * rates[1]) / 1_000_000
 
 
 class CostTracker:
-    """Reads llm_calls from the store and aggregates cost/tokens/latency.
+    def __init__(self, path: str | None = None) -> None:
+        self.path = Path(path or os.getenv("KAYA_COSTS_PATH", DEFAULT_PATH))
 
-    Per-call rows carry model, tokens_in, tokens_out, latency_s, cost_usd
-    (from the llm_calls table); aggregations per agent, per job, per run
-    (and the grand total) are computed on demand.
-    """
+    def record(
+        self,
+        agent: str,
+        job_id: str,
+        call_id: str | None = None,
+        *,
+        model: str = "",
+        tokens_in: int = 0,
+        tokens_out: int = 0,
+        latency_s: float = 0.0,
+        cached: bool = False,
+        prompt_hash: str | None = None,
+    ) -> dict:
+        """Record one model call. A cache hit costs nothing."""
+        cost = 0.0 if cached else price(model, tokens_in, tokens_out)
+        entry = {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "call_id": call_id or uuid.uuid4().hex,
+            "agent": agent,
+            "job_id": job_id,
+            "model": model,
+            "tokens_in": tokens_in,
+            "tokens_out": tokens_out,
+            "latency_s": round(latency_s, 3),
+            "cost_usd": cost,  # null = no known price
+            "cached": cached,
+            "prompt_hash": prompt_hash,
+        }
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry) + "\n")
+        return entry
 
-    def __init__(self, store) -> None:
-        self._store = store
-
-    # ------------------------------------------------------------- record
-
-    def record(self, agent: str, job_id: str, call_id: str, **fields) -> None:
-        """Record one LLM call into llm_calls (delegates to the store).
-
-        `fields` may include model, tokens, tokens_in, tokens_out, latency,
-        cost, run_id, prompt_hash.
-        """
-        self._store.record_llm_call(agent=agent, job_id=job_id, call_id=call_id, **fields)
-
-    # -------------------------------------------------------------- read
-
-    def calls(self, job_id: str | None = None) -> list[dict]:
-        """Per-call rows: model/tokens_in/tokens_out/latency_s/cost_usd."""
-        out: list[dict] = []
-        for row in self._store.get_llm_calls():
-            if job_id is not None and row.get("job_id") != job_id:
+    def entries(self, job_id: str | None = None, agent: str | None = None) -> list[dict]:
+        if not self.path.exists():
+            return []
+        out = []
+        for line in self.path.read_text(encoding="utf-8").splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue  # torn line from a killed process
+            if job_id is not None and e.get("job_id") != job_id:
                 continue
-            out.append(
-                {
-                    "call_id": row["call_id"],
-                    "agent": row.get("agent"),
-                    "job_id": row.get("job_id"),
-                    "run_id": row.get("run_id"),
-                    "model": row["model"],
-                    "tokens": row["tokens"],
-                    "tokens_in": row["tokens_in"],
-                    "tokens_out": row["tokens_out"],
-                    "latency_s": row["latency"],
-                    "cost_usd": row["cost"],
-                }
-            )
+            if agent is not None and e.get("agent") != agent:
+                continue
+            out.append(e)
         return out
 
-    def total(self, job_id: str | None = None) -> dict:
-        return _agg(self.calls(job_id))
-
-    def per_agent(self, job_id: str | None = None) -> dict:
-        groups: dict[str, list[dict]] = {}
-        for r in self.calls(job_id):
-            groups.setdefault(r.get("agent"), []).append(r)
-        return {agent: _agg(rows) for agent, rows in groups.items()}
-
-    def per_job(self) -> dict:
-        groups: dict = {}
-        for r in self.calls():
-            groups.setdefault(r.get("job_id"), []).append(r)
-        return {job: _agg(rows) for job, rows in groups.items()}
-
-    def per_run(self, job_id: str | None = None) -> dict:
-        groups: dict = {}
-        for r in self.calls(job_id):
-            groups.setdefault(r.get("run_id"), []).append(r)
-        return {run: _agg(rows) for run, rows in groups.items()}
+    @staticmethod
+    def _sum(entries: list[dict]) -> dict:
+        return {
+            "calls": len(entries),
+            "cached_calls": sum(1 for e in entries if e["cached"]),
+            "unpriced_calls": sum(1 for e in entries if e["cost_usd"] is None),
+            "tokens_in": sum(e["tokens_in"] for e in entries),
+            "tokens_out": sum(e["tokens_out"] for e in entries),
+            "latency_s": round(sum(e["latency_s"] for e in entries), 3),
+            "cost_usd": round(sum(e["cost_usd"] or 0.0 for e in entries), 6),
+        }
 
     def totals(self, job_id: str | None = None) -> dict:
-        """Per-agent/per-job/per-run cost, tokens, and latency + grand total."""
-        return {
-            "per_call": self.calls(job_id),
-            "per_agent": self.per_agent(job_id),
-            "per_job": self.per_job(),
-            "per_run": self.per_run(job_id),
-            "total": self.total(job_id),
-        }
+        """Run totals plus a breakdown by agent and by job."""
+        entries = self.entries(job_id)
+        result = self._sum(entries)
+        for key, name in (("agent", "by_agent"), ("job_id", "by_job")):
+            groups: dict[str, list[dict]] = {}
+            for e in entries:
+                groups.setdefault(str(e[key]), []).append(e)
+            result[name] = {k: self._sum(v) for k, v in groups.items()}
+        return result
+
+    def run_meta(self, entries: list[dict], latency_s: float | None = None) -> RunMeta:
+        """RunMeta for a specialist envelope, from the calls it made."""
+        total = self._sum(entries)
+        models = sorted({e["model"] for e in entries})
+        return RunMeta(
+            model=", ".join(models) or "none",
+            latency_s=total["latency_s"] if latency_s is None else round(latency_s, 3),
+            cost_usd=total["cost_usd"],
+            tokens_in=total["tokens_in"],
+            tokens_out=total["tokens_out"],
+        )

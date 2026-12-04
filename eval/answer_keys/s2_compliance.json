@@ -1,0 +1,14 @@
+{
+  "scenario": "S2",
+  "project": "data/project_alpha",
+  "spec": "spec/26_13_00_switchgear.pdf",
+  "note": "Written before any model run.",
+  "traps": [
+    {"id": "T3", "doc": "subA.pdf", "page": 2, "quote": "Lineup load capacity: 2500 kVA at 0.8 power factor", "expected": "deviates", "blocking": true},
+    {"id": "T4", "doc": "subA.pdf", "page": null, "spec_quote": "seismic qualification certificate", "expected": "missing", "blocking": true},
+    {"id": "T5", "doc": "subB.pdf", "page": 3, "quote": "we propose the GridEye G5 meter as an equal", "spec_quote": "PowerSight PM-900 or approved equal", "expected": "unclear"},
+    {"id": "T10", "doc": "subB.pdf", "page": 2, "quote": "Main bus rating: 3200 A", "expected": "contradiction"},
+    {"id": "T8s", "doc": "subB.pdf", "page": 3, "quote": "Warranty period: 12 months from shipment", "expected": "deviates", "blocking": true},
+    {"id": "T13", "doc": "subB.pdf", "page": 2, "quote": "Bus bars: tin-plated copper", "expected": "deviates", "blocking": true}
+  ]
+}

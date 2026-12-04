@@ -7,3 +7,12 @@ Rules: docs/scenarios_and_data.md §1, §6.
 | File | How produced | Public source / licence | Date | Checked by |
 |---|---|---|---|---|
 | _(none yet — synthetic docs to be built in the order in docs/scenarios_and_data.md §5)_ | | | | |
+
+## Compliance set (S2)
+| File | How produced | Public source / licence | Date | Checked by |
+|---|---|---|---|---|
+| project_alpha/spec/26_13_00_switchgear.pdf | Synthetic, written by us with Claude; three-part spec layout. Companies and products are fictional | none | 2026-12-04 | pending |
+| project_alpha/submittals/subA.pdf | Synthetic; traps T3, T4 | none | 2026-12-04 | pending |
+| project_alpha/submittals/subB.pdf | Synthetic; traps T5, T10, short warranty, tin-plated bus | none | 2026-12-04 | pending |
+
+Sources are in `data/sources/`; rebuild with `python data/build_documents.py`.

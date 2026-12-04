@@ -6,73 +6,65 @@ UI and demo. See docs/shared_infrastructure.md §9.
 from __future__ import annotations
 
 import json
-import os
 from datetime import datetime, timezone
+from pathlib import Path
 
 
 class ActionLog:
-    """Append-only JSONL action log + human-readable timeline renderer.
-
-    Each `log()` call appends exactly one JSON line:
-        {"ts": <UTC ISO-8601>, "kind": ..., "job_id": ..., "detail": {...}}
-    plus `"sim_time": ...` when given (watchdog events).
-    """
+    """Append-only JSONL log. Safe to reopen after a killed process."""
 
     def __init__(self, path: str) -> None:
-        self.path = str(path)
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
 
-    # ------------------------------------------------------------ writing
+    def _ends_torn(self) -> bool:
+        if not self.path.exists() or self.path.stat().st_size == 0:
+            return False
+        with self.path.open("rb") as fh:
+            fh.seek(-1, 2)
+            return fh.read(1) != b"\n"
 
-    def log(
-        self,
-        kind: str,
-        job_id: str,
-        detail: dict,
-        sim_time: str | None = None,
-    ) -> None:
-        entry: dict = {
+    def log(self, kind: str, job_id: str, detail: dict, sim_time: str | None = None) -> None:
+        """Append one entry. `detail["actor"]`, `["step"]` show in the timeline."""
+        entry = {
             "ts": datetime.now(timezone.utc).isoformat(),
-            "kind": kind,
             "job_id": job_id,
+            "kind": kind,
             "detail": detail,
+            "sim_time": sim_time,
         }
-        if sim_time is not None:
-            entry["sim_time"] = sim_time
-        with open(self.path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-
-    # ------------------------------------------------------------- reading
+        line = json.dumps(entry, ensure_ascii=False, default=str) + "\n"
+        if self._ends_torn():
+            line = "\n" + line
+        with self.path.open("a", encoding="utf-8", newline="\n") as fh:
+            fh.write(line)
 
     def entries(self, job_id: str | None = None) -> list[dict]:
-        """All entries (optionally filtered by job_id), in chronological
-        order (stable: write order breaks timestamp ties)."""
-        out: list[tuple[int, dict]] = []
-        if not os.path.exists(self.path):
+        if not self.path.exists():
             return []
-        with open(self.path, encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    entry = json.loads(line)
-                except json.JSONDecodeError:
-                    continue  # never let a torn line break the timeline
-                if job_id is not None and entry.get("job_id") != job_id:
-                    continue
-                out.append((len(out), entry))
-        out.sort(key=lambda pair: (pair[1].get("ts", ""), pair[0]))
-        return [entry for _, entry in out]
+        out = []
+        for raw in self.path.read_text(encoding="utf-8", errors="replace").split("\n"):
+            try:
+                entry = json.loads(raw)
+            except ValueError:
+                continue
+            if job_id is None or entry.get("job_id") == job_id:
+                out.append(entry)
+        return out
 
     def timeline(self, job_id: str) -> str:
-        """Readable, chronologically ordered timeline for CLI/UI."""
-        entries = self.entries(job_id)
-        unit = "entry" if len(entries) == 1 else "entries"
-        lines = [f"Timeline for {job_id} ({len(entries)} {unit}):"]
-        for e in entries:
-            line = f"  [{e.get('ts', '?')}] {e.get('kind', '?')}"
-            if e.get("sim_time") is not None:
-                line += f" (sim {e['sim_time']})"
-            line += " " + json.dumps(e.get("detail", {}), ensure_ascii=False)
-            lines.append(line)
+        """Readable timeline for CLI/UI."""
+        lines = []
+        for e in self.entries(job_id):
+            detail = dict(e.get("detail") or {})
+            actor = detail.pop("actor", None)
+            parts = [e["ts"][:19].replace("T", " ")]
+            if e.get("sim_time"):
+                parts.append(f"[sim {e['sim_time']}]")
+            if actor:
+                parts.append(f"{actor}:")
+            parts.append(e["kind"])
+            if detail:
+                parts.append(", ".join(f"{k}={v}" for k, v in detail.items()))
+            lines.append(" ".join(parts))
         return "\n".join(lines)

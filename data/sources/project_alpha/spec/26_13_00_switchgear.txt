@@ -1,0 +1,47 @@
+PROJECT ALPHA - DATA CENTER ELECTRICAL PACKAGE
+SECTION 26 13 00 - LOW VOLTAGE SWITCHGEAR
+Synthetic document created for testing.
+
+PART 1 - GENERAL
+
+1.1 SUMMARY
+A. This Section covers 480 V metal-enclosed switchgear for the main
+   distribution lineup.
+
+1.2 SUBMITTALS
+A. The supplier shall submit shop drawings, a bill of material and
+   operation and maintenance manuals.
+
+1.3 QUALITY ASSURANCE
+A. Switchgear shall be listed to UL 1558.
+B. The supplier shall furnish a seismic qualification certificate for the
+   assembled lineup.
+
+1.4 WARRANTY
+A. Warranty period shall be not less than 24 months from startup.
+---PAGE---
+SECTION 26 13 00 - LOW VOLTAGE SWITCHGEAR
+
+PART 2 - PRODUCTS
+
+2.1 RATINGS
+A. Rated voltage shall be not less than 600 V.
+B. System frequency shall be 60 Hz.
+C. Main bus continuous current rating shall be not less than 4000 A.
+D. Short-circuit current rating shall be not less than 65 kA.
+E. The lineup shall be rated to serve a real load of not less than 2500 kW.
+
+2.2 CONSTRUCTION
+A. Circuit breakers shall be drawout type.
+B. Bus bars shall be silver-plated copper.
+C. Enclosure depth shall not exceed 72 in.
+
+2.3 METERING
+A. Power meters shall be PowerSight PM-900 or approved equal.
+B. Infrared inspection windows should be provided on rear covers.
+
+PART 3 - EXECUTION
+
+3.1 TESTING
+A. Factory acceptance testing shall be performed and witnessed before
+   shipment.

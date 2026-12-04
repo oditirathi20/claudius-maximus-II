@@ -16,3 +16,20 @@
 - 2026-12-04: Task board (~/AI/local_agents/tasks/tasks.json) seeded with
   T27-T47: the conductor (PROJECT.md section 6.1) broken into 21 build/test
   tasks for the headless runner; all work happens in this repo.
+- 2026-12-04: `common/` implemented (verify, docstore, llm, confidence, costs,
+  logging). Interface notes for callers:
+  - `DocStore.ingest(path)` returns the file name as `doc_id`; `get_page` raises
+    `KeyError` past the end; `page_count` and `empty_pages` added. No OCR.
+  - `verify()` is exact after normalization (no fuzzy matching) and requires
+    whole words/numbers. `verify_finding()` added for the Conductor.
+  - `complete_json(prompt, PydanticModel, system=, agent=, job_id=)`.
+  - Model calls are recorded in `.state/llm_calls.jsonl` (`KAYA_COSTS_PATH`),
+    not the SQLite `llm_calls` table, which has no `job_id` column.
+  - Confidence weights are uncalibrated starting values.
+- 2026-12-04: Compliance checker implemented. Differences from
+  docs/compliance_checker.md: `check_single` also takes `report_id`; reports
+  are saved as JSON in `.state/compliance/` (`KAYA_REPORTS_DIR`); document ids
+  passed to the MCP tools are paths relative to `KAYA_PROJECT_DIR`;
+  contradiction detection covers numeric attributes only; any offered
+  substitute goes to a human even where the spec allows "approved equal".
+  Sample data is generated from `data/sources/` by `data/build_documents.py`.
