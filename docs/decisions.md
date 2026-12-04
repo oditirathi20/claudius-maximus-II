@@ -33,3 +33,17 @@
   contradiction detection covers numeric attributes only; any offered
   substitute goes to a human even where the spec allows "approved equal".
   Sample data is generated from `data/sources/` by `data/build_documents.py`.
+- 2026-12-04: Delay Watchdog implemented. Choices beyond docs/delay_watchdog.md:
+  - No model calls: triggers, math and drafts are all code and templates. Free
+    text in a vendor reply is quoted but not interpreted; a date change must
+    arrive as a `ship_date_change` event.
+  - "Vendor silent" applies when no reply has arrived since the schedule start,
+    or none since a message we sent after their last reply.
+  - One message per (job, PO, trigger, ladder step, occurrence window).
+  - Ladder steps are spaced by `VENDOR_SILENCE_DAYS`; `slack_shrinking` raises
+    the PM escalation and the expediting request (needs approval) together.
+  - Extra tool `load_scenario`; `load_schedule` takes `start_date`;
+    `advance_clock(days=0)` re-runs the current day after a restart.
+  - Approvals are rows of kind `watchdog_message`; set their status to
+    approved/rejected and the watchdog applies it to the mock outbox.
+  - `Store.conn` property added so the watchdog can keep its own `wd_*` tables.

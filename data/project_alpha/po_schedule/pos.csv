@@ -1,0 +1,3 @@
+po_id,item,vendor,qty,price,currency,promised_ship_date,transit_days,need_by,status,submittal_submitted,submittal_status,required_document,document_due,milestone
+PO-1001,480 V switchgear lineup,Northgate Switchgear Co.,1,1050000,USD,2027-02-20,7,2027-03-15,open,2026-12-15,approved,factory test report,2027-02-15,switchgear_install
+PO-1002,Battery cabinet set,Harbor Power Supply,4,310000,USD,2027-02-01,10,2027-04-01,open,2026-12-18,approved,shipping manifest,2027-02-05,battery_install

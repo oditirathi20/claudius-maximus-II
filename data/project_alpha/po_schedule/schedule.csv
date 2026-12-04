@@ -1,0 +1,5 @@
+milestone,start,end,depends_on
+switchgear_install,2027-03-15,2027-03-25,
+battery_install,2027-04-01,2027-04-08,
+energization,2027-03-25,2027-04-02,switchgear_install
+commissioning,2027-04-12,2027-04-27,energization;battery_install

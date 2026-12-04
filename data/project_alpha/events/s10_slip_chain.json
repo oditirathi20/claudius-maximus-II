@@ -1,0 +1,8 @@
+{"scenario": "s10_slip_chain", "seed": 42, "start": "2027-01-10", "events": [
+  {"event_id": "ev-001", "sim_time": "2027-01-10", "type": "vendor_reply", "po": "PO-1001",
+   "payload": {"text": "Purchase order received."}},
+  {"event_id": "ev-002", "sim_time": "2027-01-10", "type": "vendor_reply", "po": "PO-1002",
+   "payload": {"text": "Order acknowledged."}},
+  {"event_id": "ev-003", "sim_time": "2027-01-12", "type": "ship_date_change", "po": "PO-1001",
+   "payload": {"new_ship_date": "2027-03-20", "text": "Copper delivery is late. We now expect to ship on 20 March 2027."}}
+]}

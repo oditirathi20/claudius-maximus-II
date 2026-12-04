@@ -134,6 +134,11 @@ class Store:
         )
         self._conn.commit()
 
+    @property
+    def conn(self) -> sqlite3.Connection:
+        """Shared connection, for components that add their own tables."""
+        return self._conn
+
     def close(self) -> None:
         self._conn.close()
 

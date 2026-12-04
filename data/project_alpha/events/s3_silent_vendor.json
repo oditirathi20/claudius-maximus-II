@@ -1,0 +1,6 @@
+{"scenario": "s3_silent_vendor", "seed": 42, "start": "2027-01-10", "events": [
+  {"event_id": "ev-001", "sim_time": "2027-01-10", "type": "vendor_reply", "po": "PO-1002",
+   "payload": {"text": "Order acknowledged. Production is on plan."}},
+  {"event_id": "ev-002", "sim_time": "2027-01-23", "type": "ship_date_change", "po": "PO-1001",
+   "payload": {"new_ship_date": "2027-03-05", "text": "Our factory slot moved. Revised ship date is 5 March 2027."}}
+]}

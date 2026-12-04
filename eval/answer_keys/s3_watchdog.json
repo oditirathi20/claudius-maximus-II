@@ -1,0 +1,12 @@
+{"scenario": "S3", "events": "events/s3_silent_vendor.json", "run_until": "2027-01-23",
+ "note": "Worked out by hand before the first run. N=3 silence days, slack threshold 14.",
+ "expected_actions": [
+  {"date": "2027-01-13", "po": "PO-1001", "step": "status_request", "status": "sent"},
+  {"date": "2027-01-16", "po": "PO-1001", "step": "reminder", "status": "sent"},
+  {"date": "2027-01-19", "po": "PO-1001", "step": "escalation", "status": "sent"},
+  {"date": "2027-01-22", "po": "PO-1001", "step": "alternative", "status": "awaiting_approval"},
+  {"date": "2027-01-23", "po": "PO-1001", "step": "status_request", "status": "sent"},
+  {"date": "2027-01-23", "po": "PO-1001", "step": "escalation", "status": "sent"},
+  {"date": "2027-01-23", "po": "PO-1001", "step": "expedite_request", "status": "awaiting_approval"}
+ ],
+ "expected_slack": {"PO-1001": 3}}

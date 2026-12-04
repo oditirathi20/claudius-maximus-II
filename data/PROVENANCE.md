@@ -16,3 +16,9 @@ Rules: docs/scenarios_and_data.md §1, §6.
 | project_alpha/submittals/subB.pdf | Synthetic; traps T5, T10, short warranty, tin-plated bus | none | 2026-12-04 | pending |
 
 Sources are in `data/sources/`; rebuild with `python data/build_documents.py`.
+
+## Delivery watch set (S3, S10)
+| File | How produced | Public source / licence | Date | Checked by |
+|---|---|---|---|---|
+| project_alpha/po_schedule/pos.csv, schedule.csv | Synthetic, written by us with Claude; fictional vendors | none | 2026-12-04 | pending |
+| project_alpha/events/s3_silent_vendor.json, s10_slip_chain.json | Synthetic scripted events | none | 2026-12-04 | pending |

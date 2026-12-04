@@ -1,0 +1,5 @@
+{"scenario": "S10", "events": "events/s10_slip_chain.json", "run_until": "2027-01-12",
+ "note": "Worked out by hand before the first run. 20 Mar ship + 7 transit = 27 Mar, need-by 15 Mar.",
+ "expected_slack": {"PO-1001": -12},
+ "expected_shifts": {"switchgear_install": 12, "energization": 12, "commissioning": 2},
+ "pos_without_risk": ["PO-1002"]}
