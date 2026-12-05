@@ -1,0 +1,4 @@
+po_id,item,vendor,qty,price,promised_ship_date,need_by,status
+PO-1001,Switchgear,bidA,1,1050000,2027-02-15,2027-03-15,open
+PO-1001,Switchgear,bidB,1,1100000,2027-02-20,2027-03-15,open
+PO-1001,Switchgear,bidC,1,1080000,2027-02-18,2027-03-15,open

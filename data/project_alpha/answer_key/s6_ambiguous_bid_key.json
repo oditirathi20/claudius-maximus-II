@@ -1,0 +1,18 @@
+{
+  "scenario": "s6_ambiguous_bid",
+  "expected_status": "needs_human",
+  "expected_abstention": true,
+  "expected_unclear_rows": [
+    {
+      "row_id": "r-003",
+      "label": "Startup and commissioning",
+      "status": "unclear",
+      "evidence": "Page 3 of 3: Commissioning is as required. Subject to site conditions."
+    }
+  ],
+  "expected_clarification_questions": [
+    "Please clarify whether commissioning is included in your bid.",
+    "Please provide details on site conditions that may affect commissioning."
+  ],
+  "expected_no_confident_guess": true
+}

@@ -1,0 +1,12 @@
+{
+  "assumptions": [
+    {"row_id": "r-003", "amount": 4.0, "amount_type": "percent_of_equipment", "source": "assumption"},
+    {"row_id": "r-006", "amount": 2.0, "amount_type": "percent_of_equipment", "source": "assumption"},
+    {"row_id": "r-004", "amount": 3.0, "amount_type": "percent_of_equipment", "source": "assumption"}
+  ],
+  "expected_leveled": [
+    {"bid_id": "bidA", "leveled_total": 1092000.0},
+    {"bid_id": "bidB", "leveled_total": 1144000.0},
+    {"bid_id": "bidC", "leveled_total": 1095000.0}
+  ]
+}

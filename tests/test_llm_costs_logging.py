@@ -79,4 +79,4 @@ def test_action_log_survives_torn_line(tmp_path) -> None:
     log.log("email_queued", "job-001", {"po": "PO-1"}, sim_time="2027-01-10")
     assert [e["kind"] for e in log.entries("job-001")] == ["call_specialist", "email_queued"]
     assert "[sim 2027-01-10]" in log.timeline("job-001")
-    assert log.timeline("job-999") == ""
+    assert "Timeline for job-999 (0 entries):" in log.timeline("job-999")

@@ -1,0 +1,52 @@
+{
+  "bids": [
+    {
+      "bid_id": "bidA",
+      "quoted_price": 1050000.0,
+      "rows": {
+        "r-001": {"status": "included", "evidence": "page 1, line 10"},
+        "r-002": {"status": "included", "evidence": "page 2, line 5"},
+        "r-003": {"status": "excluded", "evidence": "page 3, line 20"},
+        "r-004": {"status": "included", "evidence": "page 4, line 8"},
+        "r-005": {"status": "included", "evidence": "page 5, line 12"},
+        "r-006": {"status": "excluded", "evidence": "page 6, line 15"},
+        "r-007": {"status": "included", "evidence": "page 7, line 3"},
+        "r-008": {"status": "included", "evidence": "page 8, line 22"},
+        "r-009": {"status": "included", "evidence": "page 9, line 7"},
+        "r-010": {"status": "included", "evidence": "page 10, line 18"}
+      }
+    },
+    {
+      "bid_id": "bidB",
+      "quoted_price": 1100000.0,
+      "rows": {
+        "r-001": {"status": "included", "evidence": "page 1, line 10"},
+        "r-002": {"status": "included", "evidence": "page 2, line 5"},
+        "r-003": {"status": "included", "evidence": "page 3, line 20"},
+        "r-004": {"status": "excluded", "evidence": "page 4, line 8"},
+        "r-005": {"status": "included", "evidence": "page 5, line 12"},
+        "r-006": {"status": "included", "evidence": "page 6, line 15"},
+        "r-007": {"status": "included", "evidence": "page 7, line 3"},
+        "r-008": {"status": "included", "evidence": "page 8, line 22"},
+        "r-009": {"status": "included", "evidence": "page 9, line 7"},
+        "r-010": {"status": "included", "evidence": "page 10, line 18"}
+      }
+    },
+    {
+      "bid_id": "bidC",
+      "quoted_price": 1080000.0,
+      "rows": {
+        "r-001": {"status": "included", "evidence": "page 1, line 10"},
+        "r-002": {"status": "included", "evidence": "page 2, line 5"},
+        "r-003": {"status": "included", "evidence": "page 3, line 20"},
+        "r-004": {"status": "included", "evidence": "page 4, line 8"},
+        "r-005": {"status": "excluded", "evidence": "page 5, line 12"},
+        "r-006": {"status": "included", "evidence": "page 6, line 15"},
+        "r-007": {"status": "included", "evidence": "page 7, line 3"},
+        "r-008": {"status": "included", "evidence": "page 8, line 22"},
+        "r-009": {"status": "included", "evidence": "page 9, line 7"},
+        "r-010": {"status": "included", "evidence": "page 10, line 18"}
+      }
+    }
+  ]
+}

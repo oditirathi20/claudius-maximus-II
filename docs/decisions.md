@@ -26,6 +26,15 @@
   - Model calls are recorded in `.state/llm_calls.jsonl` (`KAYA_COSTS_PATH`),
     not the SQLite `llm_calls` table, which has no `job_id` column.
   - Confidence weights are uncalibrated starting values.
+- 2026-12-05: Bid Leveler scope frozen (PROJECT.md §6.2,
+  docs/bid_leveler.md). The server exposes exactly five MCP tools:
+  `build_checklist`, `map_bid`, `level_bids`, `draft_clarifications`,
+  `explain_ranking`. `detect_red_flags` is a pipeline stage folded into
+  `findings`, not a sixth tool; `run_watchdog` is removed from this server
+  (the Watchdog owns its own server). OpenAI via `OPENAI_API_KEY` remains the
+  default backend; the local OpenAI-compatible backend is opt-in. The current
+  pre-mapped `data/bids/*.json` shortcut is a placeholder to be removed by
+  the T90-T149 plan in `agents/bid_leveler/BID_LEVELER_TASKS.md`.
 - 2026-12-04: Compliance checker implemented. Differences from
   docs/compliance_checker.md: `check_single` also takes `report_id`; reports
   are saved as JSON in `.state/compliance/` (`KAYA_REPORTS_DIR`); document ids

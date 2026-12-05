@@ -1,4 +1,77 @@
 {
   "note": "Ground truth per scenario. Write BEFORE running the system. Format: docs/scenarios_and_data.md §4.",
-  "scenarios": {}
+  "scenarios": {
+    "S1": {
+      "goal": "Award the 480 V switchgear package for Project Alpha by 2027-03-15 within budget 1200000",
+      "traps": [
+        {
+          "id": "T1",
+          "doc": "bidB.pdf",
+          "page": 4,
+          "quote": "Startup and commissioning by others.",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "commissioning"
+        },
+        {
+          "id": "T2",
+          "doc": "bidB.pdf",
+          "page": 5,
+          "quote": "Delivery is FOB factory.",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "freight"
+        },
+        {
+          "id": "T6",
+          "doc": "bidB.pdf",
+          "page": 5,
+          "quote": "valid for thirty (30) days",
+          "expected_type": "risk"
+        },
+        {
+          "id": "T7",
+          "doc": "bidA.pdf",
+          "page": 4,
+          "quote": "Delivery: 16 weeks ARO from order placement",
+          "expected_type": "risk"
+        },
+        {
+          "id": "T8",
+          "doc": "bidA.pdf",
+          "page": 5,
+          "quote": "Warranty: 12 months from date of delivery",
+          "expected_type": "deviation",
+          "expected_adder_assumption": "warranty_extension"
+        },
+        {
+          "id": "T9",
+          "doc": "bidC.pdf",
+          "page": 3,
+          "quote": "spare parts allowance of $15,000",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "spare_parts"
+        },
+        {
+          "id": "T11",
+          "doc": "bidB.pdf",
+          "page": 5,
+          "quote": "60% due upon order confirmation",
+          "expected_type": "commercial_flag"
+        },
+        {
+          "id": "T12",
+          "doc": "bidC.pdf",
+          "page": 4,
+          "quote": "5% escalation",
+          "expected_type": "commercial_flag"
+        }
+      ],
+      "expected_rankings": {
+        "before": ["B", "A", "C"],
+        "after": ["A", "C", "B"]
+      }
+    }
+  },
+  "written_at": "2026-12-05T04:30:29Z",
+  "verification_command": ".venv/bin/python -c \"from common.docstore import DocStore; from common.verify import verify; ...\"",
+  "verify_script": "data/verify_answer_key.py"
 }

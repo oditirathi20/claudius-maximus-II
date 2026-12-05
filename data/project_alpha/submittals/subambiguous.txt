@@ -1,0 +1,21 @@
+Ambiguous Bid Submittal
+Vendor: Unknown Vendor
+Project Alpha
+------------------------
+
+Page 1 of 3
+
+POWER REQUIREMENTS
+The equipment is rated for 480V AC, 3-phase, 60 Hz.
+Output: 1000 kVA.
+
+Page 2 of 3
+
+WARRANTY
+Standard warranty: 12 months from date of delivery.
+
+Page 3 of 3
+
+COMMISSIONING
+Commissioning is as required.
+Subject to site conditions.

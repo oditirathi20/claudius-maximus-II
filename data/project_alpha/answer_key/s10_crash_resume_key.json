@@ -1,0 +1,7 @@
+{
+  "scenario": "s10_crash_resume",
+  "expected_outbox_count": 1,
+  "expected_duplicate_count": 0,
+  "expected_recovery_status": "success",
+  "expected_unchanged_events": ["ev-001", "ev-002", "ev-003", "ev-004", "ev-005", "ev-006", "ev-007", "ev-008", "ev-009", "ev-010", "ev-011"]
+}

@@ -1,0 +1,9 @@
+{
+  "scenario": "s2_spec_deviation",
+  "expected_findings": {
+    "T3": {"type": "deviation", "severity": "blocking", "message": "kW vs kVA mismatch"},
+    "T4": {"type": "missing", "severity": "blocking", "message": "Required seismic certification missing"},
+    "T5": {"type": "unclear", "severity": "needs_human", "message": "Or equal substitution presented as compliant"},
+    "T10": {"type": "contradiction", "severity": "blocking", "message": "Summary page and detail page give different bus ratings"}
+  }
+}

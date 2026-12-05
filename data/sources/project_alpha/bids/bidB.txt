@@ -1,0 +1,149 @@
+BOLT & CO. ELECTRICAL
+Letter of Transmittal
+Project Alpha - Data Center Electrical Package
+Section 26 13 00 - Low Voltage Switchgear
+January 15, 2027
+
+To: Project Alpha Owner
+Re: Proposal for 480 V Metal-Enclosed Switchgear
+
+Dear Sir or Madam:
+
+We appreciate the opportunity to submit this proposal for the supply of
+480 V metal-enclosed switchgear for the main distribution lineup of
+Project Alpha. Our offer is based on the specifications contained in
+Section 26 13 00 as issued by the Engineer.
+
+We have reviewed the drawings and specifications carefully and are
+confident that we can deliver a complete, code-compliant switchgear
+package on schedule. This letter constitutes our formal offer and
+incorporates all clarifications, exceptions, and terms set forth in
+this document.
+
+We look forward to the opportunity to support Project Alpha.
+
+Sincerely,
+Bolt & Co. Electrical
+Attn: Procurement Department
+
+---PAGE---
+BOLT & CO. ELECTRICAL
+PRICE SCHEDULE
+Project Alpha - Section 26 13 00
+
+Item                        Description                          Qty   Unit     Total
+--------------------------------------------------------------------------
+1.0     Main switchgear lineup (4000 A bus)                    1    LS     620,000
+2.0     Drawout circuit breakers (all sizes)                  1    LS     185,000
+3.0     Bus bars, silver-plated copper                        1    LS      78,000
+4.0     Power meters (PowerSight PM-900)                     1    LS      22,000
+5.0     Factory acceptance testing                            1    LS      42,000
+6.0     O&M manuals and as-built documentation                1    LS      18,000
+7.0     Spare parts allowance                                 1    LS      20,000
+--------------------------------------------------------------------------
+                                             Subtotal:          985,000
+                                             Sales tax (7.25%):  71,413
+                                             TOTAL:             1,056,413
+
+All prices in USD. This price schedule is firm and complete except
+where expressly modified in the Terms and Conditions section.
+
+---PAGE---
+BOLT & CO. ELECTRICAL
+SCOPE OF WORK
+Project Alpha - Section 26 13 00
+
+1. EQUIPMENT SUPPLY
+   We will supply a 480 V metal-enclosed switchgear main distribution
+   lineup meeting all ratings specified in Section 26 13 00:
+   - Main bus continuous current rating: 4000 A
+   - Short-circuit current rating: 65 kA
+   - Lineup load capacity: 2500 kW real load
+   - Drawout type circuit breakers, all sizes
+   - Silver-plated copper bus bars
+   - Enclosure depth not to exceed 72 in.
+
+2. TESTING
+   Factory acceptance testing will be performed at our plant prior
+   to shipment. A witness by the purchaser's representative is
+   welcome but not required.
+
+3. DOCUMENTATION
+   Shop drawings, bill of material, and operation and maintenance
+   manuals will be furnished with the shipment.
+
+4. WARRANTY
+   The equipment is warranted against defects in materials and
+   workmanship for the period stated in the Terms and Conditions.
+
+5. TRAINING
+   Two (2) days of classroom training for operator and maintenance
+   personnel will be provided at our facility.
+
+---PAGE---
+BOLT & CO. ELECTRICAL
+CLARIFICATIONS AND EXCEPTIONS
+Project Alpha - Section 26 13 00
+
+In the interest of clarity, the following items are either excluded
+from our base price or require specific attention:
+
+1.1  Startup and commissioning by others.
+     Energization of the lineup and commissioning of the main
+     distribution system are not included in our scope. The owner
+     shall arrange for a qualified commissioning agency to perform
+     all startup services.
+
+1.2  On-site supervision and erection oversight are not included.
+     Our factory personnel will not be present during installation
+     at the job site.
+
+1.3  Seismic qualification certificate will be furnished upon
+     request but is not included in the base scope.
+
+1.4  Infrared inspection windows on rear covers are a standard
+     feature on this lineup and are included at no additional cost.
+
+1.5  Any change in ratings, enclosure dimensions, or metering
+     configuration after bid acceptance will be subject to a
+     change order.
+
+The items above are stated for transparency and do not alter the
+price shown in the Price Schedule.
+
+---PAGE---
+BOLT & CO. ELECTRICAL
+TERMS AND CONDITIONS
+Project Alpha - Section 26 13 00
+
+1. DELIVERY
+   Delivery is FOB factory. Buyer assumes all freight, insurance,
+   and risk of loss from our plant until receipt at the job site.
+   Estimated delivery date is 22 weeks from receipt of purchase
+   order.
+
+2. PAYMENT
+   Payment terms are 60% due upon order confirmation, 30% due upon
+   shipment, and 10% due upon delivery. No progress payments are
+   made prior to shipment.
+
+3. PRICE VALIDITY
+   This offer is valid for thirty (30) days from the date of
+   submission. If the purchase order is not received within the
+   validity period, pricing may be revised.
+
+4. WARRANTY
+   Warranty period is 12 months from date of delivery or 18 months
+   from date of shipment, whichever occurs first.
+
+5. INSPECTION
+   The purchaser may inspect the equipment at our plant during
+   normal business hours upon 48 hours notice.
+
+6. GOVERNING LAW
+   This agreement shall be governed by the laws of the State of
+   Texas. Any disputes shall be resolved by binding arbitration.
+
+7. LIMITATION OF LIABILITY
+   Our total liability under this contract shall not exceed the
+   total contract price. Consequential damages are excluded.

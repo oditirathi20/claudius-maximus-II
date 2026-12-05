@@ -1,38 +1,118 @@
-# Baseline scope rows for switchgear (docs/bid_leveler.md §5).
-# One file per equipment type; a second type (e.g. chiller) is a new file.
-equipment_type: switchgear
-rows:
-  - id: r-001
-    label: Freight and delivery terms
-  - id: r-002
-    label: Installation
-  - id: r-003
-    label: Startup and commissioning
-  - id: r-004
-    label: Factory acceptance testing (FAT)
-  - id: r-005
-    label: Site acceptance testing (SAT) support
-  - id: r-006
-    label: Spare parts
-  - id: r-007
-    label: Training
-  - id: r-008
-    label: O&M manuals and documentation
-  - id: r-009
-    label: Warranty length and scope
-  - id: r-010
-    label: Taxes and duties
-  - id: r-011
-    label: Price validity
-  - id: r-012
-    label: Payment terms
-  - id: r-013
-    label: Escalation/surcharge clauses
-  - id: r-014
-    label: Partial shipment
-  - id: r-015
-    label: Lead time
-  - id: r-016
-    label: Accessories named in spec
-  - id: r-017
-    label: Required certifications
+# Bid Leveler Baseline Checklist: Switchgear
+# Equipment type: switchgear
+# Source: docs/bid_leveler.md section 5.
+#
+# One YAML per equipment type. Rows are generic: never put a project name,
+# voltage, vendor or any other project-specific value here. Project-specific
+# requirements come from the spec at run time (see spec_extract.py).
+#
+# Row keys:
+#   id               stable r-NNN id (keep the existing ordering)
+#   label            short human label
+#   required         true means every bid must be mapped on this row
+#   requirement_type one of the pipeline categories used for retrieval/dedup
+#   aliases          other words a bid may use for the same requirement
+#
+# Required rows must be mapped in every bid; optional rows are informational.
+
+- id: r-001
+  label: Freight and delivery terms
+  required: true
+  requirement_type: delivery
+  aliases: [freight, delivery, shipping, transport, FOB, DDP, delivered, carriage]
+
+- id: r-002
+  label: Installation services
+  required: true
+  requirement_type: installation
+  aliases: [installation, install, erection, mounting, setting in place]
+
+- id: r-003
+  label: Startup and commissioning
+  required: true
+  requirement_type: commissioning
+  aliases: [startup, start-up, commissioning, commissioning services, energization]
+
+- id: r-004
+  label: Factory acceptance testing (FAT)
+  required: true
+  requirement_type: testing
+  aliases: [FAT, factory acceptance test, factory testing, witness testing]
+
+- id: r-005
+  label: Site acceptance testing (SAT) support
+  required: true
+  requirement_type: testing
+  aliases: [SAT, site acceptance test, site testing, field testing]
+
+- id: r-006
+  label: Spare parts
+  required: true
+  requirement_type: spare_parts
+  aliases: [spare parts, spares, recommended spares, spare components]
+
+- id: r-007
+  label: Training
+  required: true
+  requirement_type: training
+  aliases: [training, operator training, maintenance training, classroom training]
+
+- id: r-008
+  label: O&M manuals and documentation
+  required: true
+  requirement_type: documentation
+  aliases: [O&M manuals, operation and maintenance manuals, documentation, drawings, as-builts]
+
+- id: r-009
+  label: Warranty length and scope
+  required: true
+  requirement_type: warranty
+  aliases: [warranty, guarantee, warranty period, warranty terms]
+
+- id: r-010
+  label: Taxes and duties
+  required: true
+  requirement_type: taxes
+  aliases: [taxes, duties, customs, VAT, sales tax, import duty]
+
+- id: r-011
+  label: Price validity period
+  required: true
+  requirement_type: validity
+  aliases: [price validity, validity, bid validity, quote validity, valid until]
+
+- id: r-012
+  label: Payment terms
+  required: true
+  requirement_type: payment
+  aliases: [payment terms, payment schedule, milestones, net 30, down payment]
+
+- id: r-013
+  label: Escalation and surcharge clauses
+  required: true
+  requirement_type: escalation
+  aliases: [escalation, surcharge, price adjustment, index clause, fuel surcharge]
+
+- id: r-014
+  label: Partial shipment
+  required: true
+  requirement_type: delivery
+  aliases: [partial shipment, partial delivery, split shipment, phased delivery]
+
+- id: r-015
+  label: Lead time
+  required: true
+  requirement_type: delivery
+  aliases: [lead time, delivery time, delivery schedule, shipment schedule, weeks ARO]
+
+- id: r-016
+  label: Accessories named in spec
+  required: true
+  requirement_type: accessories
+  aliases: [accessories, accessories and options, ancillary equipment, included accessories]
+
+- id: r-017
+  label: Required certifications
+  required: true
+  requirement_type: certifications
+  aliases: [certifications, certificates, approvals, listing, standards compliance, test certificates]

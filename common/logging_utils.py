@@ -31,8 +31,9 @@ class ActionLog:
             "job_id": job_id,
             "kind": kind,
             "detail": detail,
-            "sim_time": sim_time,
         }
+        if sim_time is not None:
+            entry["sim_time"] = sim_time
         line = json.dumps(entry, ensure_ascii=False, default=str) + "\n"
         if self._ends_torn():
             line = "\n" + line
@@ -54,16 +55,28 @@ class ActionLog:
 
     def timeline(self, job_id: str) -> str:
         """Readable timeline for CLI/UI."""
-        lines = []
-        for e in self.entries(job_id):
+        entries = self.entries(job_id)
+        if not entries:
+            return f"Timeline for {job_id} (0 entries):"
+        n = len(entries)
+        header = f"Timeline for {job_id} (1 entry):" if n == 1 else f"Timeline for {job_id} ({n} entries):"
+        # Sort chronologically by ts
+        entries_sorted = sorted(entries, key=lambda e: e.get("ts", ""))
+        lines = [header]
+        for e in entries_sorted:
             detail = dict(e.get("detail") or {})
             actor = detail.pop("actor", None)
-            parts = [e["ts"][:19].replace("T", " ")]
+            parts = ["  [" + e["ts"][:19].replace("T", " ")]
             if e.get("sim_time"):
                 parts.append(f"[sim {e['sim_time']}]")
             if actor:
                 parts.append(f"{actor}:")
-            parts.append(e["kind"])
+            parts.append(f"] {e['kind']}")
+            if e.get("sim_time"):
+                parts.append(f"[sim {e['sim_time']}]")
+            if actor:
+                parts.append(f"{actor}:")
+            parts.append(f"] {e['kind']}")
             if detail:
                 parts.append(", ".join(f"{k}={v}" for k, v in detail.items()))
             lines.append(" ".join(parts))
