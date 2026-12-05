@@ -47,6 +47,12 @@ _EXCLUDES = re.compile(
 )
 
 
+_VAGUE = re.compile(
+    r"\bas (required|needed|necessary|applicable)\b|\bif required\b|\bsubject to\b|\btbd\b|\bt\.b\.d\b"
+    r"|\bto be (determined|confirmed|agreed|advised)\b"
+)
+
+
 class RawRow(BaseModel):
     row_id: str
     status: Literal["included", "excluded", "unclear", "conflicting"]
@@ -92,6 +98,13 @@ def decide(store, doc_id: str, row, raw: RawRow | None) -> BidRowResult:
     status, why, agrees = raw.status, None, None
     if status == "included" and _EXCLUDES.search(normalize(raw.quote)):
         status, why, agrees = "excluded", "the quoted wording excludes it or offers only an allowance", None
+    if status in ("included", "excluded") and not why and _VAGUE.search(normalize(raw.quote)):
+        status, why = "unclear", "the wording is conditional or undecided"
+        confidence, _ = combine(raw.confidence, verified=True, rules_agree=False)
+        return BidRowResult(
+            status=status, confidence=confidence, needs_human=True, rationale=why,
+            evidence=[RowEvidence(doc_id=doc_id, page=raw.page, quote=raw.quote, verified=True)],
+        )
     confidence, verdict = combine(raw.confidence, verified=True, rules_agree=agrees)
     if why:  # a code rule on a verified quote is enough on its own
         confidence, verdict = combine(0.9, verified=True)

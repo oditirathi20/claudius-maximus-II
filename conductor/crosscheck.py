@@ -89,6 +89,7 @@ def crosscheck(
     *,
     need_by: str | None = None,
     today: date | None = None,
+    budget: float | None = None,
 ) -> list[Finding]:
     """Return existing findings plus any new `conflict` findings.
 
@@ -142,6 +143,22 @@ def crosscheck(
                     f"{who} lead time ({lead} days) lands after need-by "
                     f"({need_by}, {available} days available)",
                     "Confirm an accelerated delivery or move the need-by date.",
+                    impact=finding.impact,
+                )
+            )
+
+    # --- Budget: a leveled total above the job's budget -------------------
+    if budget:
+        for finding in findings:
+            total = finding.impact.cost_delta if finding.impact else None
+            if finding.rank is None or total is None or total <= budget:
+                continue
+            add(
+                _conflict(
+                    [finding],
+                    f"{finding.vendor} leveled total {total:,.0f} exceeds the budget "
+                    f"{budget:,.0f} by {total - budget:,.0f}",
+                    "Negotiate, change scope, or approve a higher budget.",
                     impact=finding.impact,
                 )
             )

@@ -133,6 +133,19 @@ class BidContext:
     front_load_pct: float = 30.0
 
 
+def _sentence_lines(store, doc_id: str):
+    """Yield (page, line, quote): `quote` adds the next line when the sentence
+    visibly runs on (no closing punctuation, next line starts in lower case)."""
+    lines = list(_lines(store, doc_id))
+    for i, (page, line) in enumerate(lines):
+        quote = line
+        if i + 1 < len(lines):
+            next_page, following = lines[i + 1]
+            if next_page == page and not line.endswith((".", ":", ";")) and following[:1].islower():
+                quote = f"{line} {following}"
+        yield page, line, quote
+
+
 def _lines(store, doc_id: str):
     """Yield (page, stripped_line) for every non-empty line, page order."""
     for page in range(1, store.page_count(doc_id) + 1):
@@ -210,18 +223,42 @@ def rule_hidden_exclusions(store, doc_id: str, ctx: BidContext) -> list[Finding]
     """
     out: list[Finding] = []
     seen: set[tuple[int, str]] = set()
+    previous_hit = False
+    for page, line, quote in _sentence_lines(store, doc_id):
+        own = any(rx.search(line) for rx in _EXCLUSION_RES)
+        # Also catch a phrase broken across the two lines.
+        split = not own and quote != line and any(rx.search(quote) for rx in _EXCLUSION_RES)
+        if split and any(rx.search(quote[len(line) :]) for rx in _EXCLUSION_RES):
+            split = False  # wholly on the next line; it is reported there
+        if (own or split) and (page, quote) not in seen:
+            seen.add((page, quote))
+            out.append(make_finding(
+                store, doc_id, FAMILY_HIDDEN, "exclusion",
+                f"Hidden exclusion: {quote}",
+                [(page, quote)],
+                action="Confirm the excluded item with the vendor and price it as an adder.",
+            ))
+    return out
+
+
+_SUBSTITUTE_RE = re.compile(
+    r"\bor (approved )?equal\b|\bor equivalent\b|\bequivalent to the specified\b|\bas an? (approved )?equal\b|\bin lieu of\b",
+    re.I,
+)
+
+
+def rule_substitution(store, doc_id: str, ctx: BidContext) -> list[Finding]:
+    """A substitute offered in place of a specified item needs an engineer."""
+    out: list[Finding] = []
     for page, line in _lines(store, doc_id):
-        if not any(rx.search(line) for rx in _EXCLUSION_RES):
-            continue
-        if (page, line) in seen:
-            continue
-        seen.add((page, line))
-        out.append(make_finding(
-            store, doc_id, FAMILY_HIDDEN, "exclusion",
-            f"Hidden exclusion: {line}",
-            [(page, line)],
-            action="Confirm the excluded item with the vendor and price it as an adder.",
-        ))
+        if _SUBSTITUTE_RE.search(line):
+            found = make_finding(
+                store, doc_id, "substitution", "risk",
+                f"Substitution offered, needs engineer approval: {line}",
+                [(page, line)],
+                action="Engineer to approve or reject the substitute.",
+            )
+            out.append(found)
     return out
 
 
@@ -735,6 +772,7 @@ def rule_contradictions(store, doc_id: str, ctx: BidContext) -> list[Finding]:
 RULES = (
     rule_hidden_exclusions,
     rule_deferred_pricing,
+    rule_substitution,
     rule_freight,
     rule_validity,
     rule_escalation,

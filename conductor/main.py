@@ -205,10 +205,17 @@ class ConductorCLI:
         if job_row is None:
             return
         job = Job(**{k: v for k, v in job_row.items() if k in Job.model_fields})
+        stored_job = job_row.get("params_json") or {}
+        job.constraints = list(stored_job.get("constraints") or job.constraints)
+        job.need_by = job.need_by or stored_job.get("need_by")
         self._configure_project(job)
 
         payload = approval.get("payload") or {}
         constraint = reason or f"human rejected {payload.get('what', 'the recommendation')}"
+        if payload.get("step_id") is None:  # a vendor message, not a job decision
+            return
+        job.constraints.append(constraint)
+        self.db.save_job({**stored_job, **dict(job_row), "constraints": job.constraints})
         existing_steps = [
             s for s in (_step_from_row(r) for r in self.db.get_steps_by_job(job_id))
             if s is not None
@@ -219,7 +226,7 @@ class ConductorCLI:
         for step in new_steps:
             self.db.save_step(step, allow_reset=True)
 
-        self.db.save_job({**dict(job_row), "status": "running"})
+        self.db.save_job({**stored_job, **dict(job_row), "constraints": job.constraints, "status": "running"})
         self.executor.job_id = job_id
         self.executor.run_job()
         self._finish(job_id)
@@ -247,6 +254,37 @@ class ConductorCLI:
         self.executor.run_job()
         logger.info(f"Resumed job {job_id}")
         self._finish(job_id)
+
+    # ------------------------------------------------------------- monitoring
+
+    def watch(self, job_id: str | None, days: int, scenario: str | None = None) -> None:
+        """Advance the simulated clock for a job and show risks and actions."""
+        jobs = self.db.get_jobs()
+        job_id = job_id or (jobs[-1]["job_id"] if jobs else None)
+        row = self.db.get_job(job_id) if job_id else None
+        if row is None:
+            logger.error("Watch: no such job")
+            return
+        self._configure_project(Job(**{k: v for k, v in row.items() if k in Job.model_fields}))
+        client = self.executor.mcp_client
+        calls = []
+        if scenario:
+            calls.append(("load_scenario", {"job_id": job_id, "scenario_path": scenario}))
+        calls.append(("advance_clock", {"job_id": job_id, "days": days}))
+        reply: dict = {}
+        for tool, args in calls:
+            response = client.call("watchdog", tool, args, max_retries=1, timeout=60.0)
+            reply = self.executor._unwrap(response) or {}
+            error = response.get("error") or reply.get("error")
+            if error:
+                print(f"watchdog error: {error}")
+                return
+        state = reply.get("state", {})
+        print(f"Delivery watch for {job_id} on {state.get('result', {}).get('sim_time')}")
+        for risk in state.get("result", {}).get("risks", []):
+            print(f"  risk {risk['rank']}: {risk['summary']}")
+        for message in reply.get("new_actions", []):
+            print(f"  {message['sim_date']} {message['step']} to {message['to']}: {message['status']}")
 
     # ------------------------------------------------------------- inspection
 
@@ -399,6 +437,11 @@ def main() -> None:
     resume_parser = subparsers.add_parser("resume", help="Resume a job")
     resume_parser.add_argument("job_id", nargs="?", help="Job ID (default: last job)")
 
+    watch_parser = subparsers.add_parser("watch", help="Advance delivery monitoring for a job")
+    watch_parser.add_argument("job_id", nargs="?", help="Job ID (default: last job)")
+    watch_parser.add_argument("--days", type=int, default=3, help="Simulated days to advance")
+    watch_parser.add_argument("--scenario", default=None, help="Event file, e.g. events/s3_silent_vendor.json")
+
     subparsers.add_parser("status", help="Show job status")
     subparsers.add_parser("log", help="Show action log")
 
@@ -424,6 +467,8 @@ def main() -> None:
         cli.reject(args.id, reason=args.reason)
     elif args.command == "resume":
         cli.resume(args.job_id)
+    elif args.command == "watch":
+        cli.watch(args.job_id, args.days, args.scenario)
     elif args.command == "status":
         cli.status()
     elif args.command == "log":

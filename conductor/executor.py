@@ -137,6 +137,14 @@ class Executor:
             step.status = status
             self.db.save_step(step)
 
+    def _requeue(self, step: Step) -> None:
+        """Recovery only: put an interrupted step back to pending."""
+        if self._is_mock_store(self.db):
+            self.db.save_step(step_id=step.step_id, status="pending")
+        else:
+            step.status = "pending"
+            self.db.save_step(step, allow_reset=True)
+
     def _save_job_status(self, status: str) -> None:
         if not self.job_id:
             return
@@ -749,6 +757,32 @@ class Executor:
         needs_human = any(r.get("needs_human") for r in reports if isinstance(r, dict))
         return {"findings": findings, "reports": reports, "needs_human": needs_human}
 
+    def _run_watchdog(self, step: Step) -> dict:
+        """Hand over to the Delay Watchdog: load the schedule and run today's checks."""
+        args = self._build_args(step, "load_schedule")
+        calls = [("load_schedule", args), ("advance_clock", {"job_id": self.job_id, "days": 0})]
+        reply: dict = {}
+        for tool, arguments in calls:
+            try:
+                response = self._mcp_call("watchdog", tool, arguments)
+            except StructuredError as exc:
+                return {"findings": [], "error": str(exc)}
+            reply = self._unwrap(response) or {}
+            error = (response or {}).get("error") or reply.get("error")
+            if error:
+                return {"findings": [], "error": error}
+        state = reply.get("state", {})
+        findings = [
+            {**f, "finding_id": f"{self.job_id}-{f['finding_id']}", "specialist": "watchdog"}
+            for f in state.get("findings", [])
+        ]
+        return {
+            "findings": findings,
+            "risks": state.get("result", {}).get("risks", []),
+            "actions": reply.get("new_actions", []),
+            "sim_time": state.get("result", {}).get("sim_time"),
+        }
+
     def _run_crosscheck_step(self, step: Step) -> dict:
         conflicts = self._crosscheck()
         findings = self._findings()
@@ -799,6 +833,7 @@ class Executor:
         revisions = 0
         for approval in self._approvals_for_job():
             if self._is_superseded(approval):
+                revisions += approval.get("kind") == "decision"
                 continue
             payload = approval.get("payload") or {}
             if approval.get("kind") == "decision" and payload.get("step_id") == step.step_id:
@@ -885,6 +920,15 @@ class Executor:
             "findings": [],
         }
 
+    def _job_params(self) -> dict:
+        getter = getattr(self.db, "get_job", None)
+        row = getter(self.job_id) if getter and self.job_id else None
+        params = row.get("params_json") if isinstance(row, dict) else None
+        return params if isinstance(params, dict) else {}
+
+    def _constraints(self) -> list[str]:
+        return list(self._job_params().get("constraints") or [])
+
     def _open_issues(self, findings: list[Finding]) -> str:
         """With unresolved conflicts, state each bid's position; pick no winner."""
         bids = self._output_for_step("step-2-bid-leveler") or {}
@@ -892,6 +936,8 @@ class Executor:
         checked_ids = {str(r.get("result", {}).get("submittal_doc_id", "")).lower().replace("sub", "").split(".")[0] for r in checked}
         totals = {r["bid"]: r["leveled_total"] for r in bids.get("repriced", [])}
         lines = ["No automatic award: conflicts are unresolved."]
+        constraints = self._constraints()
+        lines += [f"Your constraint: {c}." for c in constraints]
         for rank, bid in enumerate(bids.get("ranking_after", []), 1):
             blocking = sum(
                 1 for f in findings
@@ -899,6 +945,8 @@ class Executor:
             )
             seen = bid.lower().replace("bid", "") in checked_ids
             note = f"{blocking} blocking compliance item(s)" if seen else "submittal not checked"
+            named = any(bid.lower() in c.lower() for c in constraints)
+            note += "; named in your constraint" if named else ""
             lines.append(f"{rank}. {bid}: leveled {totals.get(bid, 0):,.0f}; {note}.")
         return " ".join(lines)
 
@@ -1003,6 +1051,9 @@ class Executor:
         if tool == "check_submittal":
             return self._run_compliance(step)
 
+        if tool == "load_schedule":
+            return self._run_watchdog(step)
+
         server, tool_name = self._route_to_tool(step)
         args = self._build_args(step, tool_name)
         return self._mcp_call(server, tool_name, args)
@@ -1086,8 +1137,10 @@ class Executor:
         need_by = job.need_by if job else None
         before = {f.finding_id for f in findings}
         ordered = os.getenv("KAYA_AS_OF")
+        budget = (self._job_params().get("budget") or {}).get("amount")
         results = crosscheck_mod.crosscheck(
-            findings, need_by=need_by, today=date.fromisoformat(ordered) if ordered else None
+            findings, need_by=need_by, today=date.fromisoformat(ordered) if ordered else None,
+            budget=budget,
         )
         conflicts = [f for f in results if f.finding_id not in before]
         saver = getattr(self.db, "save_finding", None)
@@ -1179,10 +1232,10 @@ class Executor:
                     self._collect_findings(payload, step)
                     self._crosscheck()
 
-                self._save_step_status(step, "done")
                 persist = result if isinstance(result, dict) else {"result": result}
                 self._persist_output(step, persist)
                 self._record_ledger(key, "step", step.output_ref or step.step_id)
+                self._save_step_status(step, "done")
 
                 costs = getattr(self, "costs", None)
                 if costs is not None and not self._is_mock_store(self.db):
@@ -1297,4 +1350,5 @@ class Executor:
                 if self._ledger_has(key):
                     self._save_step_status(step, "done")
                 else:
-                    self._save_step_status(step, "pending")
+                    self._requeue(step)
+                    self._log_event(step, "conductor", "step_recovered")

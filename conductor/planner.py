@@ -212,7 +212,15 @@ def _preserve_statuses(
     by_id = {step.step_id: step for step in existing}
     for step in steps:
         old = by_id.get(step.step_id)
-        if old is None or step.step_id in reset_ids:
+        if old is None:
+            continue
+        if step.step_id in reset_ids:
+            # A re-run is new work: give it a new idempotency key, otherwise the
+            # ledger would treat it as already done.
+            base, _, number = (old.idempotency_key or step.idempotency_key or "").partition("#r")
+            if base:
+                step.idempotency_key = f"{base}#r{int(number or 0) + 1}"
             continue
         step.status = old.status
+        step.idempotency_key = old.idempotency_key or step.idempotency_key
     return steps
