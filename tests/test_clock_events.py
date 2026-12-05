@@ -9,6 +9,10 @@ import pytest
 from conductor.clock import Clock
 from conductor.events import Event, Events
 
+from pathlib import Path as _P
+
+ROOT = _P(__file__).resolve().parents[1]
+
 
 def test_clock_init():
     """test_clock_init initializes clock with seed and start time."""
@@ -79,7 +83,7 @@ def test_event_to_dict():
 
 def test_events_replay():
     """test_events_replay replays events in order."""
-    events = Events("/home/denver/Projects/hackthon/data/project_alpha/events/s3_silent_vendor.json")
+    events = Events(str(ROOT / "tests/fixtures/conductor_watch/events/s3_silent_vendor.json"))
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
     replayed = events.replay(clock)
     assert len(replayed) == 10
@@ -89,7 +93,7 @@ def test_events_replay():
 
 def test_events_deterministic():
     """test_events_deterministic ensures deterministic replay."""
-    events = Events("/home/denver/Projects/hackthon/data/project_alpha/events/s3_silent_vendor.json")
+    events = Events(str(ROOT / "tests/fixtures/conductor_watch/events/s3_silent_vendor.json"))
     clock1 = Clock(seed=42, start="2027-01-10T00:00:00")
     clock2 = Clock(seed=42, start="2027-01-10T00:00:00")
     replayed1 = events.replay(clock1)

@@ -51,7 +51,7 @@ def plan(job: Job) -> list[Step]:
             depends_on=["step-1-ingest"],
             status="pending",
             agent="bid_leveler",
-            tool="build_checklist_tool",
+            tool="level_bids",
             idempotency_key=f"bid-leveler-{job.job_id}",
         ),
         # Compliance Checker
@@ -61,7 +61,7 @@ def plan(job: Job) -> list[Step]:
             name="Compliance Checker: check the leading one or two bids' submittals",
             depends_on=["step-2-bid-leveler"],
             status="pending",
-            agent="compliance_checker",
+            agent="compliance",
             tool="check_submittal",
             idempotency_key=f"compliance-{job.job_id}",
         ),
@@ -108,7 +108,7 @@ def plan(job: Job) -> list[Step]:
             depends_on=["step-6-award-recommendation"],
             status="pending",
             agent="watchdog",
-            tool="load_schedule_tool",
+            tool="load_schedule",
             idempotency_key=f"watchdog-{job.job_id}",
         ),
         # Final report
@@ -146,8 +146,8 @@ def replan(
             name=f"Handle rejection: address constraint ({reason})",
             depends_on=["step-4-crosscheck"],
             status="pending",
-            agent="compliance_checker",
-            tool="draft_clarifications_tool",
+            agent="bid_leveler",
+            tool="draft_clarifications",
             idempotency_key=f"handle-rejection-{job.job_id}",
         )
         for i, step in enumerate(steps):

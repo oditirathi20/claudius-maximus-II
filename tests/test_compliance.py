@@ -69,7 +69,7 @@ STATEMENTS = {
 def scripted(prompt, schema):
     if schema.__name__ == "RawRequirements":
         return {"requirements": REQS}
-    sub = "subA" if "NORTHGATE" in prompt else "subB"
+    sub = "subA" if "ALPHASWITCH" in prompt else "subB"
     if schema.__name__ == "RawMatches":
         return {"matches": MATCHES[sub]}
     return {"statements": STATEMENTS[sub]}

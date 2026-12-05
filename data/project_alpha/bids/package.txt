@@ -1,0 +1,3 @@
+bidA.pdf
+bidB.pdf
+bidC.pdf

@@ -8,40 +8,44 @@ import pytest
 
 from pathlib import Path
 
+from pathlib import Path as _P
+
+ROOT = _P(__file__).resolve().parents[1]
+
 
 def test_readme_exists():
     """test_readme_exists checks README.md exists."""
-    readme = Path("/home/denver/Projects/hackthon/README.md")
+    readme = (ROOT / "README.md")
     assert readme.exists()
 
 
 def test_readme_has_setup():
     """test_readme_has_setup checks README.md has setup section."""
-    readme = Path("/home/denver/Projects/hackthon/README.md").read_text()
+    readme = (ROOT / "README.md").read_text()
     assert "Setup" in readme
 
 
 def test_readme_has_run():
     """test_readme_has_run checks README.md has run section."""
-    readme = Path("/home/denver/Projects/hackthon/README.md").read_text()
+    readme = (ROOT / "README.md").read_text()
     assert "Run" in readme
 
 
 def test_readme_has_models():
     """test_readme_has_models checks README.md has models section."""
-    readme = Path("/home/denver/Projects/hackthon/README.md").read_text()
+    readme = (ROOT / "README.md").read_text()
     assert "Models" in readme
 
 
 def test_readme_has_costs():
     """test_readme_has_costs checks README.md has cost/speed section."""
-    readme = Path("/home/denver/Projects/hackthon/README.md").read_text()
+    readme = (ROOT / "README.md").read_text()
     assert "Cost" in readme
 
 
 def test_readme_has_provenance():
     """test_readme_has_provenance checks README.md has provenance section."""
-    readme = Path("/home/denver/Projects/hackthon/README.md").read_text()
+    readme = (ROOT / "README.md").read_text()
     assert "Provenance" in readme
 
 

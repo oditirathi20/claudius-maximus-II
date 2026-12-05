@@ -21,7 +21,7 @@ class MockExecutor:
 
 def test_init():
     """CLI initializes with db_path."""
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         db_path = os.path.join(tmpdir, "test.db")
         cli = ConductorCLI(db_path)
         assert cli.db is not None
@@ -68,7 +68,7 @@ def test_parse_goal_missing_need_by():
 
 def test_run_goal():
     """run_goal processes a goal and creates a job."""
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         db_path = os.path.join(tmpdir, "test.db")
         store = Store(db_path)
         cli = ConductorCLI(db_path)
@@ -88,7 +88,7 @@ def test_run_goal():
 
 def test_run_goal_missing_fields():
     """run_goal handles missing fields gracefully."""
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         db_path = os.path.join(tmpdir, "test.db")
         store = Store(db_path)
         cli = ConductorCLI(db_path)
@@ -106,7 +106,7 @@ def test_run_goal_missing_fields():
 
 def test_resume():
     """resume loads state from database."""
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         db_path = os.path.join(tmpdir, "test.db")
         store = Store(db_path)
         cli = ConductorCLI(db_path)
@@ -118,7 +118,7 @@ def test_resume():
 
 def test_status():
     """status shows job information."""
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         db_path = os.path.join(tmpdir, "test.db")
         store = Store(db_path)
         cli = ConductorCLI(db_path)
@@ -130,7 +130,7 @@ def test_status():
 
 def test_log():
     """log shows action log."""
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         db_path = os.path.join(tmpdir, "test.db")
         store = Store(db_path)
         cli = ConductorCLI(db_path)

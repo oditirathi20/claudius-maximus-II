@@ -27,7 +27,7 @@ def test_mcp_client_call():
     client = McpClient({"bid_leveler": "agents/bid_leveler/server.py"})
     result = client.call(
         "bid_leveler",
-        "build_checklist_tool",
+        "build_checklist",
         {"job_id": "job-001", "spec_doc_ids": [], "equipment_type": "switchgear"},
     )
     assert "result" in result

@@ -8,10 +8,14 @@ import json
 
 from pathlib import Path
 
+from pathlib import Path as _P
+
+ROOT = _P(__file__).resolve().parents[1]
+
 
 def test_s2_spec_deviation():
     """test_s2_spec_deviation loads the S2 scenario data."""
-    with Path("/home/denver/Projects/hackthon/scenarios/s2_spec_deviation.json").open() as f:
+    with (ROOT / "scenarios/s2_spec_deviation.json").open() as f:
         data = json.load(f)
     assert "scenario" in data
     assert "documents" in data
@@ -26,13 +30,13 @@ def test_s2_spec_deviation():
 
 def test_s2_documents():
     """test_s2_documents loads the S2 document data."""
-    spec_path = Path("/home/denver/Projects/hackthon/data/project_alpha/spec/switchgear_spec.txt")
+    spec_path = (ROOT / "tests/fixtures/conductor_watch/docs/switchgear_spec.txt")
     assert spec_path.exists()
     
-    submittal_a = Path("/home/denver/Projects/hackthon/data/project_alpha/submittals/subA.txt")
+    submittal_a = (ROOT / "tests/fixtures/conductor_watch/docs/subA.txt")
     assert submittal_a.exists()
     
-    submittal_b = Path("/home/denver/Projects/hackthon/data/project_alpha/submittals/subB.txt")
+    submittal_b = (ROOT / "tests/fixtures/conductor_watch/docs/subB.txt")
     assert submittal_b.exists()
 
 

@@ -1,0 +1,17 @@
+{
+  "scenario": "s3_silent_vendor",
+  "seed": 42,
+  "start": "2027-01-10",
+  "events": [
+    {"event_id": "ev-001", "sim_time": "2027-01-10", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-002", "sim_time": "2027-01-15", "type": "award", "po": "PO-1001", "payload": {"winner": "bidA"}},
+    {"event_id": "ev-003", "sim_time": "2027-01-20", "type": "order", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-004", "sim_time": "2027-01-25", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-005", "sim_time": "2027-01-30", "type": "status_request", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-006", "sim_time": "2027-02-05", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-007", "sim_time": "2027-02-10", "type": "reminder", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-008", "sim_time": "2027-02-15", "type": "ship_date_change", "po": "PO-1001", "payload": {"new_ship_date": "2027-03-20"}},
+    {"event_id": "ev-009", "sim_time": "2027-02-20", "type": "escalation", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-010", "sim_time": "2027-03-01", "type": "approval_request", "po": "PO-1001", "payload": {"expediting": true}}
+  ]
+}

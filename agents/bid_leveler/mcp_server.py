@@ -1,220 +1,226 @@
-"""Bid Leveler MCP server tools (real implementations).
+"""Bid Leveler tools: checklist, mapping, leveling, clarifications, explanation.
 
-Seven tools (docs/bid_leveler.md §3). The deterministic logic lives in this
-package (pricing, ranking, redflags, clarifications, checklist_baseline,
-assumptions); these tools are the MCP-facing layer.
-
-Data sources:
-- Baseline checklists: agents/bid_leveler/checklist_baseline/{switchgear,chiller}
-- Assumptions: agents/bid_leveler/assumptions/assumptions.yaml
-- Bids: data/bids/*.json  ({"bids": [...]}, matched by bid_id)
+Everything is read from the project's own documents (KAYA_PROJECT_DIR). The
+model reads the bids; code verifies quotes, extracts commercial terms, prices
+the adders and ranks. Adders are assumptions, never quoted facts.
 """
 from __future__ import annotations
-import json
+
+import os
+from datetime import date
 from pathlib import Path
 
-from agents.bid_leveler import pricing
-from agents.bid_leveler import redflags
-from agents.bid_leveler import clarifications
-from agents.bid_leveler import ranking as ranking_mod
-from agents.bid_leveler.checklist_baseline import switchgear, chiller
+from common.docstore import DocStore
+from common.schemas import Evidence, Finding
+
+from agents.bid_leveler import checklist as checklist_mod
+from agents.bid_leveler import mapper, pricing, ranking, state
+from agents.bid_leveler.commercial import extract_commercial, parse_warranty
+from agents.bid_leveler.models import Adder, Recommendation, RepricedBid
+from agents.bid_leveler.redflags import BidContext, run_red_flags
+from agents.bid_leveler.result import build_result
+
+HERE = Path(__file__).resolve().parent
 
 
-def _bids_dir() -> Path:
-    return Path(__file__).resolve().parents[2] / "data" / "bids"
+def _project() -> Path:
+    return Path(os.getenv("KAYA_PROJECT_DIR", "data/project_alpha")).resolve()
 
 
-def _bid_files() -> list[Path]:
-    d = _bids_dir()
-    if not d.exists():
-        return []
-    return [
-        p for p in sorted(d.glob("*.json"))
-        if not p.name.endswith(("_key.json", "_bids_key.json"))
-    ]
+def _ingest(store: DocStore, ref: str) -> str:
+    """Ingest a document given as a project-relative path or a file name."""
+    root = _project()
+    target = (root / ref).resolve()
+    if not target.is_file():
+        name = Path(ref).name if Path(ref).suffix else f"{Path(ref).name}.pdf"
+        matches = sorted(p for p in root.rglob(name) if p.is_file())
+        if not matches:
+            raise FileNotFoundError(f"document not found in project: {ref}")
+        target = matches[0]
+    if not target.is_relative_to(root):
+        raise ValueError(f"path is outside the project folder: {ref}")
+    return store.ingest(str(target))
 
 
-def _find_bids(bid_ids: list[str]) -> list[dict]:
-    """Load bid dicts for the given ids from the shipped scenario data.
-
-    Prefers the file containing every requested id; falls back to the file
-    with the largest overlap. Deterministic (sorted file order).
-    """
-    if not bid_ids:
-        return []
-    wanted = set(bid_ids)
-    fallback: tuple[Path, set[str]] | None = None
-    fallback_overlap: set[str] = set()
-    for path in _bid_files():
-        try:
-            with path.open(encoding="utf-8") as f:
-                data = json.load(f)
-        except (OSError, json.JSONDecodeError):
-            continue
-        bids = data.get("bids", [])
-        ids = {b.get("bid_id") for b in bids}
-        overlap = wanted & ids
-        if overlap and (fallback is None or len(overlap) > len(fallback_overlap)):
-            if wanted <= ids:
-                return [b for b in bids if b.get("bid_id") in wanted]
-            fallback, fallback_overlap = path, overlap
-    if fallback is not None:
-        path, overlap = fallback
-        with path.open(encoding="utf-8") as f:
-            data = json.load(f)
-        return [b for b in data.get("bids", []) if b.get("bid_id") in overlap]
-    return []
+def _as_of() -> date:
+    """Assumed order date for validity and lead-time arithmetic."""
+    text = os.getenv("KAYA_AS_OF", "")
+    return date.fromisoformat(text) if text else date.today()
 
 
-def _default_assumptions() -> list[dict]:
-    path = Path(__file__).resolve().parent / "assumptions" / "assumptions.yaml"
-    if path.exists():
-        return pricing.load_assumptions(path)
-    return []
+def _assumptions(equipment_type: str) -> list[dict]:
+    folder = HERE / "assumptions"
+    path = folder / f"{equipment_type}.yaml"
+    return pricing.load_assumptions(path if path.exists() else folder / "assumptions.yaml")
+
+
+def _spec_warranty(store: DocStore, spec_ids: list[str]) -> float | None:
+    for doc_id in spec_ids:
+        for page in range(1, store.page_count(doc_id) + 1):
+            for line in store.get_page(doc_id, page).splitlines():
+                if "warrant" in line.lower():
+                    parsed = parse_warranty(line)
+                    if isinstance(parsed.value, (int, float)):
+                        return float(parsed.value)
+    return None
 
 
 def build_checklist(job_id: str, spec_doc_ids: list[str], equipment_type: str) -> dict:
-    """Build the baseline checklist for an equipment type.
-
-    Returns {"job_id", "checklist": [{id, label, required}, ...]}
-    """
-    base = {"switchgear": switchgear.data, "chiller": chiller.data}.get(
-        equipment_type
-    )
-    checklist = list(base) if base else []
-    return {"job_id": job_id, "checklist": checklist}
+    """Baseline rows for the equipment type plus verified rows from the spec."""
+    store = DocStore(str(_project()))
+    doc_ids = [_ingest(store, ref) for ref in spec_doc_ids]
+    return checklist_mod.build_checklist(job_id, doc_ids, equipment_type, store=store)
 
 
 def map_bid(job_id: str, bid_doc_id: str, checklist_id: str) -> dict:
-    """Map a bid onto the checklist rows.
+    """Map one bid onto a saved checklist."""
+    store = DocStore(str(_project()))
+    doc_id = _ingest(store, bid_doc_id)
+    saved = state.load_checklist(job_id, checklist_id)
+    result = mapper.map_bid(store, job_id, Path(doc_id).stem, doc_id, saved)
+    state.save_map(result)
+    return result.model_dump(mode="json")
 
-    If the bid document is a shipped scenario bid (by bid_id), its
-    pre-mapped rows are used (demo shortcut for the LLM mapping layer);
-    otherwise the matrix is empty (nothing mapped).
-    Returns {"job_id", "bid_id", "matrix": {row_id: {status, evidence, confidence}}}
-    """
-    bids = _find_bids([bid_doc_id])
-    matrix: dict[str, dict] = {}
-    if bids:
-        rows = bids[0].get("rows", {})
-        for row_id, info in rows.items():
-            status = info.get("status", "unclear")
-            matrix[row_id] = {
-                "status": status,
-                "evidence": info.get("evidence", ""),
-                "confidence": 1.0 if status in ("included", "excluded") else 0.0,
-            }
-    return {"job_id": job_id, "bid_id": bid_doc_id, "matrix": matrix}
+
+def _price(bid_id: str, quoted: float, bid_map, rows: dict, assumptions: list[dict]) -> RepricedBid:
+    required = [r for r in rows.values() if r.required]
+    status = {r.row_id: bid_map.rows[r.row_id].status for r in required}
+    priced = pricing.level_bids(
+        [{"bid_id": bid_id, "quoted_price": quoted, "rows": {k: {"status": v} for k, v in status.items()}}],
+        [a for a in assumptions if a["row_id"] in status],
+    )[0]
+    adders = [
+        Adder(
+            row_id=a["row_id"], amount=a["amount"], amount_type="percent_of_quoted",
+            assumption=f"{rows[a['row_id']].label}: {a['basis']} ({status[a['row_id']]})", source="assumption",
+        )
+        for a in priced["adders"]
+    ]
+    excluded = [k for k, v in status.items() if v == "excluded"]
+    covered = {a.row_id for a in adders}
+    unpriced = [k for k in excluded if k not in covered]
+    return RepricedBid(
+        bid=bid_id, quoted=quoted, adders=adders, leveled_total=priced["leveled_total"],
+        excluded_rows=excluded, unclear_rows=[k for k, v in status.items() if v in ("unclear", "conflicting")],
+        unpriced_rows=unpriced, needs_human=bool(unpriced),
+    )
 
 
 def level_bids(
     job_id: str,
     bid_ids: list[str],
+    spec_doc_ids: list[str] | None = None,
+    equipment_type: str = "switchgear",
+    need_by: str | None = None,
     assumptions: list[dict] | None = None,
-    bids: list[dict] | None = None,
 ) -> dict:
-    """Level bids to a common scope and rank before/after.
+    """Map every bid, flag risks, re-price on common scope and rank before/after."""
+    if not 1 <= len(bid_ids) <= 5:
+        raise ValueError(f"expected 1 to 5 bids, got {len(bid_ids)}")
+    store = DocStore(str(_project()))
+    spec_ids = [_ingest(store, ref) for ref in (spec_doc_ids or [])]
+    built = checklist_mod.build_checklist(job_id, spec_ids, equipment_type, store=store)
+    saved = state.load_checklist(job_id, built["checklist_id"])
+    rows = {r.row_id: r for r in saved.rows}
+    rules = assumptions or _assumptions(equipment_type)
+    as_of, needed = _as_of(), date.fromisoformat(need_by) if need_by else None
+    warranty = _spec_warranty(store, spec_ids)
 
-    Returns {"job_id", "repriced", "ranking_before", "ranking_after"}.
-    """
-    if bids is None:
-        bids = _find_bids(bid_ids)
-    if assumptions is None:
-        assumptions = _default_assumptions()
-    repriced = pricing.level_bids(bids, assumptions)
-    ranking_before = ranking_mod.rank_bids(bids, "quoted_price")
-    ranking_after = ranking_mod.rank_bids(repriced, "leveled_total")
-    return {
-        "job_id": job_id,
-        "repriced": repriced,
-        "ranking_before": ranking_before,
-        "ranking_after": ranking_after,
-    }
+    maps, repriced, findings, quoted_bids = {}, [], [], []
+    for ref in bid_ids:
+        doc_id = _ingest(store, ref)
+        bid_id = Path(doc_id).stem
+        bid_map = mapper.map_bid(store, job_id, bid_id, doc_id, saved)
+        terms = extract_commercial(doc_id, store, as_of)
+        price = terms.price.value
+        if not isinstance(price, (int, float)):
+            raise ValueError(f"{doc_id}: no total price could be read; a person must enter it")
+        _apply_terms(store, doc_id, bid_map, terms, warranty)
+        state.save_map(bid_map)
+        maps[bid_id] = bid_map
+        repriced.append(_price(bid_id, float(price), bid_map, rows, rules))
+        quoted_bids.append({"bid_id": bid_id, "quoted_price": float(price)})
+        context = BidContext(need_by=needed, order_date=as_of, spec_warranty_months=warranty)
+        for flag in run_red_flags(store, doc_id, context):
+            findings.append(flag.model_copy(update={
+                "finding_id": f"{bid_id}-{flag.finding_id}", "vendor": bid_id, "specialist": "bid_leveler",
+                "summary": f"{bid_id}: {flag.summary}",
+                "assumptions": list(flag.assumptions) + [f"order date assumed {as_of.isoformat()}"],
+            }))
 
-
-def detect_red_flags(job_id: str, matrix: dict[str, dict], pricing_rows: list[dict]) -> dict:
-    """Legacy placeholder tool, kept only until the five-tool server lands.
-
-    Red-flag detection is now a pipeline stage folded into findings, not a
-    tool: the deterministic rules live in :mod:`agents.bid_leveler.redflags`
-    (``run_red_flags``), which works over ingested documents via
-    ``common.docstore`` and returns ``common.schemas.Finding`` objects.
-    The matrix/pricing inputs here carry no verifiable quotes, so no
-    findings can be produced from them.
-    Returns {"job_id", "red_flags": {}}
-    """
-    return {"job_id": job_id, "red_flags": {}}
-
-
-def draft_clarifications(
-    job_id: str,
-    bid_id: str,
-    matrix: dict[str, dict] | None = None,
-    bids: list[dict] | None = None,
-) -> dict:
-    """Draft vendor clarification questions for one bid.
-
-    Returns {"job_id", "bid_id", "questions": [...]}.
-    """
-    if bids is None:
-        bids = _find_bids([bid_id])
-    if not bids:
-        return {"job_id": job_id, "bid_id": bid_id, "questions": []}
-    if matrix is None:
-        matrix = {
-            b["bid_id"]: b.get("rows", {})
-            for b in bids
-            if b.get("bid_id") == bid_id
-        }
-    result = clarifications.draft_clarifications(bids, matrix)
-    return {
-        "job_id": job_id,
-        "bid_id": bid_id,
-        "questions": result.get(bid_id, []),
-    }
+    state.save_repriced(job_id, repriced)
+    priced = [{"bid_id": r.bid, "leveled_total": r.leveled_total} for r in repriced]
+    before = ranking.rank_bids(quoted_bids, "quoted_price")
+    after = ranking.rank_bids(priced, "leveled_total")
+    advice = ranking.recommend(priced, before, after)
+    questions = {bid_id: _questions(bid_map, rows) for bid_id, bid_map in maps.items()}
+    for r in repriced:
+        if r.bid == after[0] and r.unpriced_rows:
+            names = ", ".join(rows[k].label for k in r.unpriced_rows)
+            advice["reasons"].append(f"{r.bid} excludes items with no assumed price ({names}), so its leveled total is a floor")
+            advice["needs_human"] = True
+    result = build_result(
+        checklist=saved, maps=maps, findings=findings, repriced=repriced, rankings=(before, after),
+        recommendation=Recommendation(**advice), clarifications=questions,
+    )
+    state.save_result(job_id, result)
+    return {"job_id": job_id, **result.model_dump(mode="json")}
 
 
-def explain_ranking(
-    job_id: str,
-    repriced: list[dict] | None = None,
-    ranking_before: list[str] | None = None,
-    ranking_after: list[str] | None = None,
-) -> dict:
-    """Explain the leveled ranking in plain language.
+def _apply_terms(store: DocStore, doc_id: str, bid_map, terms, spec_warranty: float | None) -> None:
+    """Where code can read a commercial term, it overrides the model's row."""
 
-    Accepts the output of level_bids() (repriced + rankings). Without data
-    the explanation is empty.
-    Returns {"job_id", "explanation"}.
-    """
-    if repriced is None or ranking_before is None or ranking_after is None:
-        return {"job_id": job_id, "explanation": ""}
-    adapted = [
-        {"bid_id": r["bid"], "leveled_total": r["leveled_total"]}
-        for r in repriced
-    ]
-    rec = ranking_mod.recommend(adapted, ranking_before, ranking_after)
-    parts = list(rec.get("reasons", []))
-    if rec.get("bid"):
-        parts.append(f"Recommended: {rec['bid']} (lowest leveled total).")
-    elif rec.get("needs_human"):
-        parts.append("Human decision required.")
-    return {"job_id": job_id, "explanation": " ".join(parts)}
+    def put(row_id: str, field, status: str, why: str) -> None:
+        if row_id not in bid_map.rows or not field.quote or field.page is None:
+            return
+        if mapper.verify(Evidence(doc_id=doc_id, page=field.page, quote=field.quote), store).verified:
+            bid_map.rows[row_id] = mapper.from_terms(doc_id, status, field.page, field.quote, why)
+
+    if terms.freight.value in ("delivered", "excluded"):
+        put("r-001", terms.freight, "included" if terms.freight.value == "delivered" else "excluded", "from the delivery term")
+    if terms.taxes.value and any(t.amount for t in terms.taxes.value):
+        put("r-010", terms.taxes, "included", "tax is itemised in the quoted total")
+    for row_id, field in (("r-011", terms.validity_date), ("r-012", terms.payment_milestones), ("r-015", terms.lead_time_days)):
+        if field.value:
+            put(row_id, field, "included", "the term is stated")
+    if terms.escalation.value:
+        put("r-013", terms.escalation, "excluded", "the price is not firm: an escalation clause applies")
+    months = terms.warranty_months.value
+    if spec_warranty and months and months < spec_warranty:
+        # A shorter warranty is not the warranty that was asked for.
+        put("r-009", terms.warranty_months, "excluded", f"{months} months offered, spec asks {spec_warranty:g}")
 
 
-def run_watchdog(job_id: str, events: list[dict]) -> dict:
-    """Hand off events to the Watchdog specialist (separate MCP server).
+def _questions(bid_map, rows: dict) -> list[str]:
+    """Questions quoting the bid's own wording, for rows not clearly included."""
+    out = []
+    for row_id, result in bid_map.rows.items():
+        if result.status == "included" or not rows[row_id].required:
+            continue
+        ev = result.evidence[0] if result.evidence else None
+        label = rows[row_id].label
+        if ev and ev.kind == "verbatim":
+            ask = "is excluded" if result.status == "excluded" else "is unclear"
+            out.append(f"{label} {ask}: you wrote \"{ev.quote.strip()}\" (page {ev.page}). Please confirm and price it.")
+        else:
+            out.append(f"{label}: we found no mention in your bid. Is it included?")
+    return out
 
-    Returns {"job_id", "events", "status"}.
-    """
-    return {"job_id": job_id, "events": events, "status": "pending"}
+
+def draft_clarifications(job_id: str, bid_id: str) -> dict:
+    """Clarification questions for one bid from the saved leveling result."""
+    result = state.load_result(job_id)
+    return {"job_id": job_id, "bid_id": bid_id, "questions": result.clarification_questions.get(bid_id, [])}
 
 
-def main() -> None:
-    print("Bid Leveler MCP server")
-    print("Tools: build_checklist, map_bid, level_bids, detect_red_flags,")
-    print("       draft_clarifications, explain_ranking, run_watchdog")
-    print("Start with: python -m agents.bid_leveler.mcp_server")
-
-
-if __name__ == "__main__":
-    main()
+def explain_ranking(job_id: str) -> dict:
+    """Plain-language account of the leveled ranking, with every adder labelled."""
+    result = state.load_result(job_id)
+    by_bid = {r.bid: r for r in result.repriced}
+    lines = [f"Ranking by quoted price: {', '.join(result.ranking_before)}.",
+             f"Ranking after leveling: {', '.join(result.ranking_after)}."]
+    for bid in result.ranking_after:
+        r = by_bid[bid]
+        adders = "; ".join(f"{a.assumption} +{a.amount:,.0f}" for a in r.adders) or "no adders"
+        lines.append(f"{bid}: quoted {r.quoted:,.0f}, leveled {r.leveled_total:,.0f} [{adders}].")
+    return {"job_id": job_id, "explanation": "\n".join(lines)}

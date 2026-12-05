@@ -15,6 +15,8 @@ import re
 import sys
 from datetime import datetime, timezone
 
+from dotenv import load_dotenv
+
 from conductor import planner
 from conductor.approvals import ApprovalQueue
 from conductor.executor import Executor
@@ -370,6 +372,7 @@ class ConductorCLI:
 
 def main() -> None:
     """Main entry point."""
+    load_dotenv()
     parser = argparse.ArgumentParser(description="Conductor CLI")
     subparsers = parser.add_subparsers(dest="command", help="Commands")
 

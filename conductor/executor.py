@@ -537,7 +537,7 @@ class Executor:
         return "switchgear"
 
     def _mcp_call(self, server: str, tool: str, args: dict) -> dict:
-        return self.mcp_client.call(server, tool, args, max_retries=1)
+        return self.mcp_client.call(server, tool, args, max_retries=1, timeout=300.0)
 
     def _run_ingest(self, step: Step) -> dict:
         """Built-in step: load project documents into common.docstore."""
@@ -569,12 +569,22 @@ class Executor:
         if isinstance(env, dict):
             env["KAYA_PROJECT_DIR"] = project_dir
 
+        result.update(spec_paths=[], bid_paths=[], submittal_paths=[], bid_ids=[])
+        # A package list names the bids under comparison; otherwise every bid file.
+        listing = path / "bids" / "package.txt"
+        wanted = (
+            [n.strip() for n in listing.read_text(encoding="utf-8").splitlines() if n.strip()]
+            if listing.is_file()
+            else None
+        )
         for folder in ("spec", "bids", "submittals", "po_schedule"):
             directory = path / folder
             if not directory.is_dir():
                 continue
-            for file in sorted(directory.rglob("*")):
+            for file in sorted(directory.glob("*")):
                 if not file.is_file() or file.suffix.lower() not in SUPPORTED:
+                    continue
+                if folder == "bids" and (file.name == "package.txt" or (wanted is not None and file.name not in wanted)):
                     continue
                 try:
                     doc_id = store.ingest(str(file))
@@ -584,36 +594,21 @@ class Executor:
                         document=str(file), reason=str(exc),
                     )
                     continue
+                relative = f"{folder}/{file.name}"
                 result["documents"].append(doc_id)
                 if folder == "spec":
                     result["spec_doc_ids"].append(doc_id)
+                    result["spec_paths"].append(relative)
                 elif folder == "bids":
                     result["bid_doc_ids"].append(doc_id)
+                    result["bid_paths"].append(relative)
+                    result["bid_ids"].append(file.stem)
                 elif folder == "submittals":
                     result["submittal_doc_ids"].append(doc_id)
+                    result["submittal_paths"].append(relative)
                 empty = store.empty_pages(doc_id)
                 if empty:
                     result["empty_pages"][doc_id] = empty
-
-        # Bid ids live in data/bids/*.json (the Bid Leveler's data source).
-        bids_dir = Path(__file__).resolve().parents[1] / "data" / "bids"
-        project = (job.project if job else None) or ""
-        bid_files = sorted(bids_dir.glob("*.json")) if bids_dir.is_dir() else []
-        if project:
-            matching = [p for p in bid_files if project.lower() in p.name.lower()]
-            bid_files = matching or bid_files
-        result["bid_ids"] = []
-        import json as _json
-
-        for file in bid_files:
-            try:
-                data = _json.loads(file.read_text(encoding="utf-8"))
-            except Exception:
-                continue
-            for bid in data.get("bids", []):
-                bid_id = bid.get("bid_id")
-                if bid_id:
-                    result["bid_ids"].append(bid_id)
 
         if not result["spec_doc_ids"] or not result["bid_ids"]:
             result["needs_human"] = True
@@ -632,100 +627,78 @@ class Executor:
         return result
 
     def _run_bid_leveler(self, step: Step) -> dict:
-        """Bid Leveler pipeline: checklist -> level -> ranked findings."""
+        """Level every bid in the package with the Bid Leveler specialist."""
         job = self._get_job()
         ingest = self._output_for_step("step-1-ingest") or {}
-        ranking: list[str] = []
-        repriced: list[dict] = []
-        checklist: list[dict] = []
-        ranking_before: list[str] = []
-        findings: list[dict] = []
-
-        spec_ids = list(ingest.get("spec_doc_ids") or [])
-        bid_ids = list(ingest.get("bid_ids") or [])
-        equipment = self._equipment_type(job.package if job else None)
-
-        server = "bid_leveler"
+        args = {
+            "job_id": self.job_id,
+            "bid_ids": list(ingest.get("bid_paths") or ingest.get("bid_ids") or []),
+            "spec_doc_ids": list(ingest.get("spec_paths") or [])[:1],
+            "equipment_type": self._equipment_type(job.package if job else None),
+            "need_by": job.need_by if job else None,
+        }
         try:
-            built = self._mcp_call(
-                server,
-                "build_checklist_tool",
-                {
-                    "job_id": self.job_id,
-                    "spec_doc_ids": spec_ids,
-                    "equipment_type": equipment,
-                },
-            )
-            built_payload = self._unwrap(built) or {}
-            checklist = built_payload.get("checklist", []) if isinstance(built_payload, dict) else []
+            response = self._mcp_call("bid_leveler", "level_bids", args)
         except StructuredError as exc:
             return {"findings": [], "error": str(exc)}
-        if isinstance(built, dict) and built.get("error"):
-            return {"findings": [], "error": built["error"]}
+        payload = self._unwrap(response) or {}
+        error = (response or {}).get("error") if isinstance(response, dict) else None
+        error = error or (payload.get("error") if isinstance(payload, dict) else "unreadable reply")
+        if error:
+            return {"findings": [], "error": error}
 
-        try:
-            leveled = self._mcp_call(
-                server,
-                "level_bids_tool",
-                {"job_id": self.job_id, "bid_ids": bid_ids},
-            )
-        except StructuredError as exc:
-            return {"findings": findings, "checklist": checklist, "error": str(exc)}
-        leveled_payload = self._unwrap(leveled) or {}
-        if isinstance(leveled, dict) and leveled.get("error"):
-            return {"findings": findings, "checklist": checklist, "error": leveled["error"]}
-        if isinstance(leveled_payload, dict):
-            repriced = leveled_payload.get("repriced", []) or []
-            ranking = leveled_payload.get("ranking_after", []) or []
-            ranking_before = leveled_payload.get("ranking_before", []) or []
-
+        repriced = payload.get("repriced", [])
+        ranking = payload.get("ranking_after", [])
+        advice = payload.get("recommendation", {})
+        findings = [dict(f) for f in payload.get("findings", [])]
         for rank, bid_id in enumerate(ranking, 1):
-            row = next(
-                (r for r in repriced if r.get("bid") == bid_id or r.get("bid_id") == bid_id),
-                {},
-            )
-            total = row.get("leveled_total", row.get("quoted"))
+            row = next(r for r in repriced if r["bid"] == bid_id)
             findings.append(
                 Finding(
                     finding_id=f"bl-rank-{bid_id}",
                     type="info",
-                    summary=f"Rank {rank}: {bid_id} leveled total {total}",
-                    status="verified",
-                    confidence=1.0,
-                    impact=Impact(cost_delta=float(total)) if total is not None else None,
+                    summary=(
+                        f"Rank {rank} after leveling: {bid_id} quoted {row['quoted']:,.0f}, "
+                        f"leveled {row['leveled_total']:,.0f}"
+                    ),
+                    status="needs_human" if row.get("needs_human") else "verified",
+                    confidence=0.5 if row.get("needs_human") else 0.9,
+                    impact=Impact(cost_delta=float(row["leveled_total"])),
+                    assumptions=[f"{a['assumption']}: +{a['amount']:,.0f}" for a in row.get("adders", [])],
                     specialist="bid_leveler",
                     vendor=bid_id,
-                    item_key="leveled_total",
+                    item_key=f"leveled_total_{bid_id}",
                     rank=rank,
                 ).model_dump()
             )
-
-        if not ranking:
-            findings.append(
-                Finding(
-                    finding_id=f"bl-no-bids-{self.job_id}",
-                    type="risk",
-                    summary="No bids could be leveled",
-                    status="needs_human",
-                    confidence=0.0,
-                    specialist="bid_leveler",
-                ).model_dump()
-            )
-
         return {
-            "checklist": checklist,
-            "bid_ids": bid_ids,
+            "checklist": payload.get("checklist", []),
+            "bid_ids": ranking,
             "repriced": repriced,
-            "ranking_before": ranking_before,
+            "ranking_before": payload.get("ranking_before", []),
             "ranking_after": ranking,
+            "recommendation": advice,
+            "clarification_questions": payload.get("clarification_questions", {}),
             "findings": findings,
+            "needs_human": bool(advice.get("needs_human")),
         }
 
     def _run_compliance(self, step: Step) -> dict:
         """Compliance pipeline over the leading one or two submittals."""
         ingest = self._output_for_step("step-1-ingest") or {}
         spec_ids = list(ingest.get("spec_doc_ids") or [])
-        submittals = list(ingest.get("submittal_doc_ids") or [])[:2]
+        available = list(ingest.get("submittal_paths") or ingest.get("submittal_doc_ids") or [])
+        ranking = (self._output_for_step("step-2-bid-leveler") or {}).get("ranking_after") or []
+        # bid<X> pairs with sub<X>; leading bids first.
+        leading = [
+            (bid, path) for bid in ranking for path in available
+            if Path(path).stem.lower().replace("sub", "", 1) == bid.lower().replace("bid", "", 1)
+        ][:2]
+        if not leading:
+            leading = [(None, path) for path in available[:2]]
+        submittals = [path for _, path in leading]
+        vendors = {path: bid for bid, path in leading}
+        spec_ids = list(ingest.get("spec_paths") or spec_ids)
         server, tool = self._route_to_tool(step)
         findings: list[dict] = []
         reports: list[dict] = []
@@ -754,13 +727,17 @@ class Executor:
                 return {"findings": findings, "reports": reports, "error": response["error"]}
             if not isinstance(payload, dict):
                 continue
+            if payload.get("error"):
+                return {"findings": findings, "reports": reports, "error": payload["error"]}
             reports.append(payload)
-            vendor = Path(submittal).stem.replace("sub", "").upper() or None
+            vendor = vendors.get(submittal) or Path(submittal).stem
             for item in payload.get("findings", []) or []:
                 if not isinstance(item, dict):
                     continue
                 item = dict(item)
-                item.setdefault("specialist", "compliance")
+                item["finding_id"] = f"{vendor}-{item.get('finding_id')}"
+                item["summary"] = f"{vendor}: {item.get('summary')}"
+                item["specialist"] = item.get("specialist") or "compliance"
                 if item.get("vendor") is None:
                     item["vendor"] = vendor
                 if item.get("is_blocking") is None:
@@ -924,7 +901,9 @@ class Executor:
         project_dir = self._project_dir(job)
         args: dict[str, Any] = {"job_id": self.job_id}
 
-        if tool == "build_checklist_tool":
+        if tool == "draft_clarifications":
+            args["bid_id"] = ((bid_leveler.get("ranking_after") or [None])[0])
+        elif tool == "build_checklist":
             args.update(
                 spec_doc_ids=ingest.get("spec_doc_ids", []),
                 equipment_type=self._equipment_type(job.package if job else None),
@@ -968,10 +947,10 @@ class Executor:
         elif tool == "get_blocking_deviations":
             reports = (self._output_for_step(step.step_id) or {}).get("reports") or []
             args = {"report_id": (reports[0] or {}).get("report_id") if reports else None}
-        elif tool == "load_schedule_tool":
-            schedule = Path(project_dir) / "po_schedule" / "schedule.csv"
+        elif tool == "load_schedule":
             args.update(
-                po_schedule_path=str(schedule) if schedule.exists() else None
+                po_schedule_path="po_schedule",
+                start_date=os.getenv("KAYA_AS_OF") or datetime.now(timezone.utc).date().isoformat(),
             )
         elif tool in ("ingest_event_tool", "advance_clock_tool",
                       "evaluate_triggers_tool", "list_risks_tool", "get_outbox_tool"):
@@ -996,7 +975,7 @@ class Executor:
             return self._run_recommendation(step)
         if tool == "generate_report":
             return self._run_report(step)
-        if step.step_id == "step-2-bid-leveler" or tool == "build_checklist_tool":
+        if step.step_id == "step-2-bid-leveler" or tool == "level_bids":
             return self._run_bid_leveler(step)
         if tool == "check_submittal":
             return self._run_compliance(step)

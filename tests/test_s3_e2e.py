@@ -16,14 +16,18 @@ from conductor.outbox import Outbox, OutboxEntry
 from conductor.drafts import Drafts
 from conductor.impact import Schedule
 
+from pathlib import Path as _P
+
+ROOT = _P(__file__).resolve().parents[1]
+
 
 def test_s3_e2e_full_replay():
     """test_s3_e2e_full_replay replays the S3 scenario."""
     # Initialize components
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
-    events = Events("/home/denver/Projects/hackthon/data/project_alpha/events/s3_silent_vendor.json")
+    events = Events(str(ROOT / "tests/fixtures/conductor_watch/events/s3_silent_vendor.json"))
     
     # Replay events
     clock.set(clock.parse(events._events[0].sim_time))
@@ -42,7 +46,7 @@ def test_s3_e2e_full_replay():
 def test_s3_e2e_status_ladder():
     """test_s3_e2e_status_ladder executes status ladder."""
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
     ladder = Ladder(clock, schedule, drafts, "PO-1001")
     
@@ -75,7 +79,7 @@ def test_s3_e2e_outbox():
 def test_s3_e2e_all_steps():
     """test_s3_e2e_all_steps executes all S3 steps."""
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
     ladder = Ladder(clock, schedule, drafts, "PO-1001")
     

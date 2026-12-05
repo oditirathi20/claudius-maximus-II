@@ -74,7 +74,7 @@ def test_plan_agent_assignment():
     expected_agents = {
         "step-1-ingest": "ingester",
         "step-2-bid-leveler": "bid_leveler",
-        "step-3-compliance": "compliance_checker",
+        "step-3-compliance": "compliance",
         "step-4-crosscheck": "crosschecker",
         "step-5-approval-request": "approvals",
         "step-6-award-recommendation": "reporter",

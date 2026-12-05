@@ -16,11 +16,15 @@ from conductor.impact import Schedule
 from conductor.ladder import Ladder
 from conductor.outbox import Outbox, OutboxEntry
 
+from pathlib import Path as _P
+
+ROOT = _P(__file__).resolve().parents[1]
+
 
 def test_ladder_init():
     """test_ladder_init initializes ladder."""
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
     ladder = Ladder(clock, schedule, drafts, "PO-1001")
     assert ladder._po == "PO-1001"
@@ -29,7 +33,7 @@ def test_ladder_init():
 def test_ladder_status_request():
     """test_ladder_status_request executes status request step."""
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
     ladder = Ladder(clock, schedule, drafts, "PO-1001")
     result = ladder.status_request()
@@ -40,7 +44,7 @@ def test_ladder_status_request():
 def test_ladder_reminder():
     """test_ladder_reminder executes reminder step."""
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
     ladder = Ladder(clock, schedule, drafts, "PO-1001")
     result = ladder.reminder()
@@ -51,7 +55,7 @@ def test_ladder_reminder():
 def test_ladder_slack_shrinks():
     """test_ladder_slack_shrinks executes slack shrinks step."""
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
     ladder = Ladder(clock, schedule, drafts, "PO-1001")
     result = ladder.slack_shrinks()
@@ -62,7 +66,7 @@ def test_ladder_slack_shrinks():
 def test_ladder_escalation():
     """test_ladder_escalation executes escalation step."""
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
     ladder = Ladder(clock, schedule, drafts, "PO-1001")
     result = ladder.escalation()
@@ -73,7 +77,7 @@ def test_ladder_escalation():
 def test_ladder_approval_request():
     """test_ladder_approval_request executes approval request step."""
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
     ladder = Ladder(clock, schedule, drafts, "PO-1001")
     result = ladder.approval_request()
@@ -84,7 +88,7 @@ def test_ladder_approval_request():
 def test_ladder_order_change():
     """test_ladder_order_change executes order change step."""
     clock = Clock(seed=42, start="2027-01-10T00:00:00")
-    schedule = Schedule("/home/denver/Projects/hackthon/data/project_alpha/po_schedule/schedule.csv")
+    schedule = Schedule(str(ROOT / "tests/fixtures/conductor_watch/po_schedule/schedule.csv"))
     drafts = Drafts("data/project_alpha/po_schedule")
     ladder = Ladder(clock, schedule, drafts, "PO-1001")
     result = ladder.order_change()

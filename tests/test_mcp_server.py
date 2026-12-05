@@ -1,18 +1,9 @@
-"""MCP server tests: bid leveling via MCP protocol.
+"""The Bid Leveler server exposes the five documented tools."""
+import asyncio
 
-Tests that the MCP server correctly processes bid leveling requests.
-"""
-from __future__ import annotations
-
-import pytest
-
-from agents.bid_leveler.mcp_server import main
+from agents.bid_leveler.server import mcp
 
 
-def test_mcp_server_main():
-    """mcp_server.main prints usage information."""
-    main()
-
-
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
+def test_five_tools() -> None:
+    names = {t.name for t in asyncio.run(mcp.list_tools())}
+    assert names == {"build_checklist", "map_bid", "level_bids", "draft_clarifications", "explain_ranking"}

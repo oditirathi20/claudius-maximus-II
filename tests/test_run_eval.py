@@ -10,17 +10,21 @@ from pathlib import Path
 
 from eval.run_eval import load_scenario, load_key, run_scenario, write_report
 
+from pathlib import Path as _P
+
+ROOT = _P(__file__).resolve().parents[1]
+
 
 def test_load_scenario():
     """test_load_scenario loads scenario from file."""
-    scenario = load_scenario("/home/denver/Projects/hackthon/scenarios/s2_spec_deviation.json")
+    scenario = load_scenario(str(ROOT / "scenarios/s2_spec_deviation.json"))
     assert "scenario" in scenario
     assert scenario["scenario"] == "s2_spec_deviation"
 
 
 def test_load_key():
     """test_load_key loads answer key from file."""
-    key = load_key("/home/denver/Projects/hackthon/data/project_alpha/answer_key/s2_spec_deviation_key.json")
+    key = load_key(str(ROOT / "data/project_alpha/answer_key/s2_spec_deviation_key.json"))
     assert "expected_findings" in key
     assert "T3" in key["expected_findings"]
 
@@ -57,8 +61,8 @@ def test_write_report():
 
 def test_run_scenario_with_key():
     """test_run_scenario_with_key runs scenario with key."""
-    scenario = load_scenario("/home/denver/Projects/hackthon/scenarios/s2_spec_deviation.json")
-    key = load_key("/home/denver/Projects/hackthon/data/project_alpha/answer_key/s2_spec_deviation_key.json")
+    scenario = load_scenario(str(ROOT / "scenarios/s2_spec_deviation.json"))
+    key = load_key(str(ROOT / "data/project_alpha/answer_key/s2_spec_deviation_key.json"))
     result = run_scenario(scenario, key)
     assert result["scenario"] == "s2_spec_deviation"
     assert result["passed"] == True

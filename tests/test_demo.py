@@ -8,16 +8,20 @@ import pytest
 
 from pathlib import Path
 
+from pathlib import Path as _P
+
+ROOT = _P(__file__).resolve().parents[1]
+
 
 def test_pitch_deck_exists():
     """test_pitch_deck_exists checks pitch deck exists."""
-    deck = Path("/home/denver/Projects/hackthon/docs/pitch_deck.md")
+    deck = (ROOT / "docs/pitch_deck.md")
     assert deck.exists()
 
 
 def test_pitch_deck_has_slides():
     """test_pitch_deck_has_slides checks pitch deck has 8-10 slides."""
-    deck = Path("/home/denver/Projects/hackthon/docs/pitch_deck.md").read_text()
+    deck = (ROOT / "docs/pitch_deck.md").read_text()
     slides = ["Slide 1", "Slide 2", "Slide 3", "Slide 4", "Slide 5", "Slide 6", "Slide 7", "Slide 8", "Slide 9", "Slide 10"]
     for slide in slides:
         assert slide in deck
@@ -25,13 +29,13 @@ def test_pitch_deck_has_slides():
 
 def test_demo_script_exists():
     """test_demo_script_exists checks demo script exists."""
-    script = Path("/home/denver/Projects/hackthon/docs/demo_script.md")
+    script = (ROOT / "docs/demo_script.md")
     assert script.exists()
 
 
 def test_demo_script_has_minutes():
     """test_demo_script_has_minutes checks demo script has minute sections."""
-    script = Path("/home/denver/Projects/hackthon/docs/demo_script.md").read_text()
+    script = (ROOT / "docs/demo_script.md").read_text()
     assert "Minute 1" in script
     assert "Minute 2" in script
     assert "Minute 3" in script
@@ -41,13 +45,13 @@ def test_demo_script_has_minutes():
 
 def test_demo_run_exists():
     """test_demo_run_exists checks demo run exists."""
-    run = Path("/home/denver/Projects/hackthon/docs/demo_run.md")
+    run = (ROOT / "docs/demo_run.md")
     assert run.exists()
 
 
 def test_demo_run_has_commands():
     """test_demo_run_has_commands checks demo run has commands."""
-    run = Path("/home/denver/Projects/hackthon/docs/demo_run.md").read_text()
+    run = (ROOT / "docs/demo_run.md").read_text()
     assert "python3" in run
     assert "bid_leveler" in run
     assert "watchdog" in run

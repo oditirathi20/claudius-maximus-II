@@ -89,16 +89,21 @@ def level_bids(
         for row_id, assumps in assumptions_by_row.items():
             if _row_status(rows, row_id) == "included":
                 continue
-            for assumption in assumps:
-                # Use the original quoted price for all calculations
-                adder = calculate_adder(bid["quoted_price"], assumption)
-                if adder > 0:
-                    adder_total += adder
-                    adders.append({
-                        "row_id": row_id,
-                        "amount": round(adder, 2),
-                        "assumption": assumption.get("source", "assumption"),
-                    })
+            # Several rules for one row are alternatives (e.g. weight classes)
+            # that cannot be told apart here, so only the smallest is applied.
+            priced = [(calculate_adder(quoted, a), a) for a in assumps]
+            priced = [p for p in priced if p[0] > 0]
+            if priced:
+                adder, assumption = min(priced, key=lambda p: p[0])
+                adder_total += adder
+                kind = assumption.get("amount_type", "percent_of_equipment")
+                basis = f"{assumption['amount']}% of quoted price" if kind.startswith("percent") else "lump sum"
+                adders.append({
+                    "row_id": row_id,
+                    "amount": round(adder, 2),
+                    "assumption": assumption.get("source", "assumption"),
+                    "basis": basis,
+                })
 
         leveled_total = quoted + adder_total
         result.append({
