@@ -14,7 +14,7 @@ import hashlib
 import os
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -290,6 +290,8 @@ class Executor:
     def _has_pending_approval(self) -> bool:
         return any(
             a.get("status") == "pending" and not self._is_superseded(a)
+            # A vendor question waiting to be sent does not hold up the job.
+            and a.get("kind") != "clarification_email"
             for a in self._approvals_for_job()
         )
 
@@ -774,6 +776,10 @@ class Executor:
         if findings and all(f.status == "needs_human" for f in findings):
             reasons.append("every finding needs a human")
 
+        advice = (self._output_for_step("step-2-bid-leveler") or {}).get("recommendation") or {}
+        if advice.get("needs_human"):
+            reasons.extend(advice.get("reasons", [])[-1:])
+
         ingest = self._output_for_step("step-1-ingest") or {}
         if ingest.get("needs_human"):
             reasons.append(ingest.get("missing") or "missing documents")
@@ -827,7 +833,7 @@ class Executor:
             # Vendor clarifications for unclear offers (§8, §12).
             questions: dict[str, list[str]] = {}
             for f in findings:
-                if f.status == "needs_human":
+                if f.status == "needs_human" and f.rank is None:
                     vendor = f.vendor or "vendor"
                     questions.setdefault(vendor, []).append(f.summary)
             for vendor, items in questions.items():
@@ -849,7 +855,7 @@ class Executor:
         conflicts = [f for f in findings if f.type == "conflict"]
         verified = [f for f in findings if f.status == "verified" and f.type != "conflict"]
         if conflicts:
-            recommendation = None
+            recommendation = self._open_issues(findings)
         elif verified:
             ranked = sorted(
                 (f for f in verified if f.rank is not None),
@@ -878,6 +884,23 @@ class Executor:
             "order_placed": False,
             "findings": [],
         }
+
+    def _open_issues(self, findings: list[Finding]) -> str:
+        """With unresolved conflicts, state each bid's position; pick no winner."""
+        bids = self._output_for_step("step-2-bid-leveler") or {}
+        checked = (self._output_for_step("step-3-compliance") or {}).get("reports") or []
+        checked_ids = {str(r.get("result", {}).get("submittal_doc_id", "")).lower().replace("sub", "").split(".")[0] for r in checked}
+        totals = {r["bid"]: r["leveled_total"] for r in bids.get("repriced", [])}
+        lines = ["No automatic award: conflicts are unresolved."]
+        for rank, bid in enumerate(bids.get("ranking_after", []), 1):
+            blocking = sum(
+                1 for f in findings
+                if f.vendor == bid and f.specialist == "compliance" and "blocking" in f.summary.lower()
+            )
+            seen = bid.lower().replace("bid", "") in checked_ids
+            note = f"{blocking} blocking compliance item(s)" if seen else "submittal not checked"
+            lines.append(f"{rank}. {bid}: leveled {totals.get(bid, 0):,.0f}; {note}.")
+        return " ".join(lines)
 
     def _run_report(self, step: Step) -> dict:
         db_path = getattr(self, "db_path", None)
@@ -1062,7 +1085,10 @@ class Executor:
         job = self._get_job()
         need_by = job.need_by if job else None
         before = {f.finding_id for f in findings}
-        results = crosscheck_mod.crosscheck(findings, need_by=need_by)
+        ordered = os.getenv("KAYA_AS_OF")
+        results = crosscheck_mod.crosscheck(
+            findings, need_by=need_by, today=date.fromisoformat(ordered) if ordered else None
+        )
         conflicts = [f for f in results if f.finding_id not in before]
         saver = getattr(self.db, "save_finding", None)
         if saver is not None:
@@ -1240,8 +1266,9 @@ class Executor:
                 self._escalate_failure(step, getattr(result, "summary", "step failed"))
                 return
 
-            if isinstance(result, dict) and result.get("needs_human"):
-                # The built-in approval-request step decided a human is needed.
+            # A specialist asking for review is carried to the approval gate; only
+            # missing documents or the gate itself stop the run here.
+            if step.tool in ("ingest_documents", "create_approval_request") and isinstance(result, dict) and result.get("needs_human"):
                 self._save_job_status("waiting_human")
                 return
 

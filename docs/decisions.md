@@ -74,3 +74,12 @@
   second look for unmatched requirements; a "missing" verdict with a closely
   related line goes to a human. After these changes S2 scores 6/6. These fixes
   were made after seeing S2, so it is no longer an unseen test.
+- 2026-12-06: Integrated the `denver` branch (conductor, bid leveler, bid data).
+  Kept main's watchdog and compliance servers and data. The Bid Leveler server
+  now exposes the five documented tools and maps bids from the PDFs; the
+  hand-made rows in `data/bids/*.json` are no longer read. Only one pricing rule
+  per row is applied (the smallest). An award window (45 days) and order date are
+  configurable assumptions. `data/project_alpha/bids/package.txt` names the bids
+  in the package. Duplicate text copies of the spec and submittals moved to
+  `tests/fixtures/`. The submittal and purchase-order vendor names now match the
+  bidders. Scores for S1 and S2 were obtained after fixing misses on those sets.

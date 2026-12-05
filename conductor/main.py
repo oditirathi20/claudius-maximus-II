@@ -145,6 +145,8 @@ class ConductorCLI:
         print(f"Report for {job_id}:")
         print(f"  recommendation: {report.recommendation}")
         print(f"  findings: {len(report.findings)}, conflicts: {len(report.conflicts)}")
+        for conflict in report.conflicts:
+            print(f"  conflict: {conflict.summary}")
         for resolution in report.resolutions:
             print(f"  resolved: {resolution}")
         for decision in report.decisions_needed:
@@ -372,6 +374,9 @@ class ConductorCLI:
 
 def main() -> None:
     """Main entry point."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     load_dotenv()
     parser = argparse.ArgumentParser(description="Conductor CLI")
     subparsers = parser.add_subparsers(dest="command", help="Commands")

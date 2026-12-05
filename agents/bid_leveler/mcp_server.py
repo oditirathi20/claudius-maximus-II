@@ -60,8 +60,9 @@ def _spec_warranty(store: DocStore, spec_ids: list[str]) -> float | None:
             for line in store.get_page(doc_id, page).splitlines():
                 if "warrant" in line.lower():
                     parsed = parse_warranty(line)
-                    if isinstance(parsed.value, (int, float)):
-                        return float(parsed.value)
+                    unit = getattr(parsed.value, "unit", "")
+                    if unit.startswith(("month", "year")):
+                        return float(parsed.value.amount) * (12 if unit.startswith("year") else 1)
     return None
 
 
@@ -140,12 +141,17 @@ def level_bids(
         maps[bid_id] = bid_map
         repriced.append(_price(bid_id, float(price), bid_map, rows, rules))
         quoted_bids.append({"bid_id": bid_id, "quoted_price": float(price)})
-        context = BidContext(need_by=needed, order_date=as_of, spec_warranty_months=warranty)
+        window = int(os.getenv("KAYA_AWARD_WINDOW_DAYS", "45"))
+        context = BidContext(need_by=needed, order_date=as_of, spec_warranty_months=warranty, award_window_days=window)
+        lead = terms.lead_time_days.value
         for flag in run_red_flags(store, doc_id, context):
+            late = flag.finding_id.startswith("rf-lead_time")
             findings.append(flag.model_copy(update={
+                # The cross-check needs the lead time itself, not the overrun.
+                "lead_time_days": lead if late else flag.lead_time_days,
                 "finding_id": f"{bid_id}-{flag.finding_id}", "vendor": bid_id, "specialist": "bid_leveler",
                 "summary": f"{bid_id}: {flag.summary}",
-                "assumptions": list(flag.assumptions) + [f"order date assumed {as_of.isoformat()}"],
+                "assumptions": list(flag.assumptions) + [f"order date assumed {as_of.isoformat()}", f"award expected within {window} days"],
             }))
 
     state.save_repriced(job_id, repriced)

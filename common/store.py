@@ -328,7 +328,7 @@ class Store:
     def get_approvals_by_job(self, job_id: str) -> list[dict]:
         """Get all approvals for a job."""
         rows = self._conn.execute("SELECT * FROM approvals WHERE job_id=? ORDER BY approval_id", (job_id,)).fetchall()
-        return [dict(r) for r in rows]
+        return [{**dict(r), "payload": _load(r["payload"])} for r in rows]
     def next_ready_step(self, job_id: str) -> dict | None:
         """First pending step whose dependencies are all done (else None)."""
         rows = self._conn.execute(

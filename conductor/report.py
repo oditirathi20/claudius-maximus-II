@@ -82,7 +82,8 @@ def build(job_id: str, db_path: str | None = None) -> JobReport:
     conflicts = [f for f in findings if f.type == "conflict"]
 
     # Recommendation: verified-only, and never with an open conflict.
-    recommendation = _generate_recommendation(
+    decided = (step_results.get("step-6-award-recommendation") or {}).get("recommendation")
+    recommendation = decided or _generate_recommendation(
         [f for f in verified if f.type != "conflict"], conflicts
     )
 
