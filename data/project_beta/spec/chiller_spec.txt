@@ -1,0 +1,36 @@
+Chiller Specification
+Project Beta
+------------------------
+
+PART 1 - GENERAL
+1.1 Scope
+This specification covers the supply, installation, and testing of 500 ton chillers.
+
+1.2 Standards
+All equipment shall meet the following standards:
+- AHRI 550/590
+- ASHRAE 90.1
+- IEEE C37.20.1
+
+PART 2 - PRODUCTS
+2.1 General
+Equipment shall be new, unused, and comply with all requirements of this specification.
+
+2.2 Rating
+The equipment shall be rated for 500 ton cooling capacity.
+
+2.3 Certifications
+The following certifications are required:
+- AHRI certification
+- UL certification
+- CE certification
+
+PART 3 - EXECUTION
+3.1 Testing
+Equipment shall undergo factory acceptance testing (FAT) and site acceptance testing (SAT).
+
+3.2 Documentation
+The following documentation shall be provided:
+- As-built drawings
+- Operation and maintenance manuals
+- Warranty documentation

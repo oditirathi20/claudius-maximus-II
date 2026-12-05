@@ -1,0 +1,171 @@
+ALPHASWITCH POWER SYSTEMS
+Letter of Transmittal
+Project Alpha - Data Center Electrical Package
+Section 26 13 00 - Low Voltage Switchgear
+January 18, 2027
+
+To: Project Alpha Owner
+Re: Proposal for 480 V Metal-Enclosed Switchgear
+
+Dear Sir or Madam:
+
+AlphSwitch Power Systems is pleased to submit this proposal for the
+supply, testing, and documentation of the 480 V metal-enclosed
+switchgear main distribution lineup for Project Alpha.
+
+We have carefully reviewed Section 26 13 00 and confirm that our
+scope encompasses all items specified, including factory acceptance
+testing, site acceptance testing support, operation and maintenance
+documentation, operator training, and a full warranty program.
+
+This letter, together with the attached Price Schedule, Scope of
+Work, Technical Submittals, and Terms and Conditions, constitutes
+our complete and binding offer.
+
+Respectfully submitted,
+AlphSwitch Power Systems
+Attn: Business Development
+
+---PAGE---
+ALPHASWITCH POWER SYSTEMS
+PRICE SCHEDULE
+Project Alpha - Section 26 13 00
+
+Item                        Description                          Qty   Unit     Total
+--------------------------------------------------------------------------
+1.0     Main switchgear lineup (4000 A bus)                    1    LS     680,000
+2.0     Drawout circuit breakers (all sizes)                  1    LS     210,000
+3.0     Bus bars, silver-plated copper                        1    LS      82,000
+4.0     Power meters (PowerSight PM-900)                     1    LS      24,000
+5.0     Factory acceptance testing (witnessed)                1    LS      58,000
+6.0     Site acceptance testing support                       1    LS      26,000
+7.0     O&M manuals and as-built documentation                1    LS      22,000
+8.0     Recommended spare parts package                       1    LS      34,000
+9.0     Operator and maintenance training (2 days)            1    LS      18,000
+10.0    Seismic qualification certificate                     1    LS      14,000
+--------------------------------------------------------------------------
+                                             Subtotal:         1,168,000
+                                             Sales tax (7.25%):  84,680
+                                             TOTAL:             1,252,680
+
+All prices in USD. The total price includes all items specified in
+Section 26 13 00 with no exclusions or exceptions unless expressly
+stated in the Clarifications section.
+
+---PAGE---
+ALPHASWITCH POWER SYSTEMS
+SCOPE OF WORK
+Project Alpha - Section 26 13 00
+
+1. EQUIPMENT SUPPLY
+   Complete 480 V metal-enclosed switchgear main distribution lineup:
+   - Main bus continuous current rating: 4000 A
+   - Short-circuit current rating: 65 kA
+   - Lineup load capacity: 2500 kW real load
+   - Drawout type circuit breakers, all sizes per spec
+   - Silver-plated copper bus bars
+   - Enclosure depth not to exceed 72 in.
+   - PowerSight PM-900 power meters, all required positions
+   - Infrared inspection windows on all rear covers
+
+2. FACTORY ACCEPTANCE TESTING
+   FAT will be performed at our facility in accordance with
+   Section 26 13 00, Part 3. A witness by the purchaser's
+   representative is welcome and we will schedule accordingly.
+   FAT includes routine tests, power frequency withstand, and
+   short-circuit verification where applicable.
+
+3. SITE ACCEPTANCE TESTING SUPPORT
+   One (1) technician will be on site to support SAT activities
+   including functional checks, protection relay verification, and
+   recording tests. Duration: 3 business days.
+
+4. DOCUMENTATION
+   - Shop drawings (3 sets hardcopy, 1 set digital)
+   - Bill of material
+   - Operation and maintenance manuals (2 sets)
+   - As-built documentation upon completion
+   - Seismic qualification certificate for assembled lineup
+
+5. SPARE PARTS
+   A recommended spare parts package is included in the scope:
+   - One (1) drawout circuit breaker contact block set
+   - One (1) power meter replacement unit
+   - Two (2) bus bar joints with insulating hardware
+   - Assorted fuses and indicator lamps
+
+6. TRAINING
+   Two (2) days of classroom and hands-on training for operator
+   and maintenance personnel at our facility, covering normal
+   operation, alarm response, and basic maintenance.
+
+---PAGE---
+ALPHASWITCH POWER SYSTEMS
+TECHNICAL SUBMITTALS
+Project Alpha - Section 26 13 00
+
+RATING TABLE
+Rated voltage: 635 V
+Frequency: 60 Hz
+Main bus continuous current: 4000 A
+Short-circuit current rating: 65 kA
+Lineup load capacity: 2500 kVA at 0.8 power factor
+Enclosure depth: 1524 mm (60 in.)
+
+DELIVERY SCHEDULE
+Delivery: 16 weeks ARO from order placement. The schedule covers
+fabrication, assembly, and preparation for shipment. Factory
+acceptance testing is performed within this period and is not
+added to the delivery date.
+
+CONSTRUCTION
+Bus bars: silver-plated copper, minimum cross-section per spec.
+Metering: PowerSight PM-900, all required meter positions.
+Rear covers: include infrared inspection windows as specified.
+Enclosure: painted finish, RAL 7035 or approved equal.
+
+CERTIFICATIONS
+UL 1558 listing certificate is current and will be furnished with
+the submittal package. Seismic qualification certificate for the
+assembled lineup is included in the scope.
+
+---PAGE---
+ALPHASWITCH POWER SYSTEMS
+TERMS AND CONDITIONS
+Project Alpha - Section 26 13 00
+
+1. DELIVERY
+   Delivery is DDP (Delivered Duty Paid) to the job site. Risk of
+   loss passes to us upon acceptance at the site. Estimated
+   delivery date is as stated in the Technical Submittals.
+
+2. PAYMENT
+   Payment terms are net 30 days from date of invoice. Milestone
+   billing is available upon mutual agreement: 10% on order
+   confirmation, 50% on FAT witness, 30% on shipment, 10% on
+   delivery.
+
+3. PRICE VALIDITY
+   This offer is valid for ninety (90) days from the date of
+   submission.
+
+4. WARRANTY
+   Warranty: 12 months from date of delivery. We warrant the
+   equipment against defects in materials and workmanship for
+   the stated period. Warranty does not extend to normal wear
+   items or damage caused by misuse.
+
+5. INSPECTION
+   The purchaser may inspect the equipment at our facility at any
+   reasonable time upon 72 hours notice. FAT witness is
+   coordinated per the delivery schedule.
+
+6. GOVERNING LAW
+   This agreement shall be governed by the laws of the State of
+   California. Any disputes shall be resolved by binding
+   arbitration in Los Angeles County.
+
+7. LIMITATION OF LIABILITY
+   Our total liability shall not exceed the contract price.
+   Consequential and indirect damages are excluded to the
+   maximum extent permitted by law.

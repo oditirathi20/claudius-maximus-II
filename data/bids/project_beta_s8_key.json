@@ -1,0 +1,12 @@
+{
+  "scenario": "s8_generalization_beta",
+  "assumptions": [
+    {"row_id": "r-003", "amount": 3.0, "amount_type": "percent_of_equipment", "source": "assumption"}
+  ],
+  "expected_leveled": [
+    {"bid_id": "betaA", "leveled_total": 2575000.0},
+    {"bid_id": "betaB", "leveled_total": 2600000.0}
+  ],
+  "expected_ranking_after": ["betaA", "betaB"],
+  "expected_recommendation": "betaA"
+}

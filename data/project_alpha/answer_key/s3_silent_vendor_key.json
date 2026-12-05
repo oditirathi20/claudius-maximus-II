@@ -1,0 +1,23 @@
+{
+  "scenario": "s3_silent_vendor",
+  "expected_status_progression": [
+    {"event_id": "ev-002", "status": "awarded"},
+    {"event_id": "ev-003", "status": "ordered"},
+    {"event_id": "ev-005", "status": "status_request_sent"},
+    {"event_id": "ev-007", "status": "reminder_sent"},
+    {"event_id": "ev-008", "status": "escalation_sent"},
+    {"event_id": "ev-010", "status": "approval_request_sent"}
+  ],
+  "expected_messages": [
+    {"event_id": "ev-005", "recipient": "vendor", "type": "status_request"},
+    {"event_id": "ev-007", "recipient": "vendor", "type": "reminder"},
+    {"event_id": "ev-008", "recipient": "pm", "type": "escalation"},
+    {"event_id": "ev-010", "recipient": "approver", "type": "approval_request"}
+  ],
+  "expected_slack_timeline": [
+    {"event_id": "ev-005", "slack_minutes": 0},
+    {"event_id": "ev-007", "slack_minutes": 5},
+    {"event_id": "ev-008", "slack_minutes": 10},
+    {"event_id": "ev-010", "slack_minutes": 15}
+  ]
+}

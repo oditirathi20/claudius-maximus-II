@@ -1,0 +1,136 @@
+DELTA-VOLT POWER SYSTEMS
+Transmittal
+Project Alpha - 480 V Switchgear Procurement
+Ref: DVP-S1-2027-014
+January 12, 2027
+
+To: Project Alpha Procurement
+    Attn: Switchgear Package Owner
+
+Ladies and Gentlemen:
+
+Deltavolt Power Systems hereby submits its firm offer for the
+480 V main distribution switchgear lineup for Project Alpha,
+prepared against Section 26 13 00 (Low Voltage Switchgear).
+
+This transmittal, the price schedule, the scope statement and the
+general terms that follow make up the complete offer. Unless the
+Owner directs otherwise in writing, the lineup will be built to
+the ratings and construction details carried in the issued
+specification.
+
+We are available to walk through any part of this offer at your
+convenience.
+
+Deltavolt Power Systems
+Sales Engineering Group
+
+---PAGE---
+DELTA-VOLT POWER SYSTEMS
+PRICE SCHEDULE
+Project Alpha - Section 26 13 00
+All amounts USD.
+
+Item      Description                                   Qty  Unit   Amount
+1.0       480 V switchgear main lineup, 4000 A bus      1  LS    668,000
+2.0       Drawout circuit breakers, all sizes          1  LS    212,000
+3.0       Silver-plated copper bus bars                1  LS     84,000
+4.0       PowerSight PM-900 power meters               1  LS     24,000
+5.0       Factory acceptance testing                   1  LS     58,000
+6.0       Operation and maintenance documentation      1  LS     22,000
+7.0       Spare parts provision                        1  LS     12,500
+8.0       Seismic qualification certificate            1  LS     19,500
+                                                Subtotal             1,100,000
+                                                Sales tax (7.25%)      79,750
+                                                TOTAL                1,179,750
+
+The price schedule is complete for the items listed above. Items
+not listed are addressed in the Scope Statement and the
+Commercial Clarifications that follow.
+
+---PAGE---
+DELTA-VOLT POWER SYSTEMS
+SCOPE STATEMENT
+Project Alpha - Section 26 13 00
+
+1. EQUIPMENT
+   The offer covers the 480 V metal-enclosed main distribution
+   lineup: 4000 A main bus, 65 kA short-circuit rating, 2500 kW
+   real load capacity, drawout circuit breakers in all sizes,
+   silver-plated copper bus bars and enclosures not deeper than
+   72 in. PowerSight PM-900 meters are provided in every meter
+   position called out by the specification.
+
+2. FACTORY ACCEPTANCE TESTING
+   Routine and withstand tests will be carried out on the
+   completed lineup before shipment. The Owner's representative
+   may witness; no additional charge applies for witnessing.
+
+3. DOCUMENTATION
+   Three hardcopy and one electronic set of shop drawings, a bill
+   of material, and two sets of operation and maintenance manuals
+   are part of the offer. As-builts follow completion.
+
+4. SPARE PARTS
+   A provision of $12,500 is held within the total price against
+   future spare parts requirements; no spare parts are delivered
+   with the lineup. The provision is drawn down at list price
+   against our standard spare parts catalogue.
+
+5. CERTIFICATIONS
+   The UL 1558 listing applies to the lineup as built. The
+   seismic qualification certificate for the assembled lineup is
+   included and is furnished with the final documentation set.
+
+---PAGE---
+DELTA-VOLT POWER SYSTEMS
+COMMERCIAL CLARIFICATIONS
+Project Alpha - Section 26 13 00
+
+In the interest of a clear boundary between our scope and the
+Owner's, the following points are stated up front:
+
+4.1  Operator and maintenance training is not included in this
+     offer; it may be purchased separately from our training
+     catalogue at the rates in effect at order time.
+
+4.2  Erection, rigging and on-site supervision remain with the
+     Owner's installation contractor.
+
+4.3  The spare parts provision described in the Scope Statement
+     is a price provision only; it is not a delivery item.
+
+4.4  Any Owner-requested change to ratings, meter positions or
+     enclosure dimensions after acceptance is a change order.
+
+The points above are clarifications of scope only; they do not
+change the total in the Price Schedule.
+
+---PAGE---
+DELTA-VOLT POWER SYSTEMS
+GENERAL TERMS
+Project Alpha - Section 26 13 00
+
+1. DELIVERY
+   Delivery is DDP to the job site. Risk of loss passes on
+   acceptance at site. Indicative delivery is 20 weeks from a
+   release to order.
+
+2. PAYMENT
+   Payment: 50% advance on order confirmation, 40% on FAT,
+   10% on delivery; all invoices net 15.
+
+3. VALIDITY
+   This offer stands for forty-five (45) days from the date of
+   this transmittal.
+
+4. WARRANTY
+   The lineup is warranted for twenty-four (24) months from
+   startup, against defects in material and workmanship.
+
+5. INSPECTION
+   Factory inspection may be arranged on 72 hours notice.
+
+6. LAW AND DISPUTES
+   This offer is governed by the laws of the State of Illinois.
+   Disputes go to binding arbitration in Cook County.

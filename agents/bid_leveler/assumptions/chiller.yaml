@@ -1,0 +1,79 @@
+# Bid Leveler Assumptions: Chiller
+# Equipment type: chiller
+# Based on docs/bid_leveler.md section 8
+# Each row has: row_id, row_label, amount (percent or lump sum), source (assumption|citation)
+
+# Assumed adders (never present as quoted facts)
+- row_id: c-008
+  row_label: "Startup and commissioning"
+  amount: 3.0
+  amount_type: percent_of_equipment
+  source: assumption
+
+- row_id: c-011
+  row_label: "Spare parts and consumables"
+  amount: 2.5
+  amount_type: percent_of_equipment
+  source: assumption
+
+- row_id: c-014
+  row_label: "Warranty extension"
+  amount: 2.0
+  amount_type: percent_of_equipment
+  source: assumption
+
+# Assumptions for freight based on weight class
+- row_id: c-001
+  row_label: "Freight (under 15 tons)"
+  amount: 2.0
+  amount_type: percent_of_equipment
+  source: assumption
+
+- row_id: c-001
+  row_label: "Freight (15-50 tons)"
+  amount: 4.0
+  amount_type: percent_of_equipment
+  source: assumption
+
+# Assumptions for optional items
+- row_id: c-002
+  row_label: "Energy efficiency upgrade"
+  amount: 1.5
+  amount_type: percent_of_equipment
+  source: assumption
+
+- row_id: c-003
+  row_label: "Additional cooling capacity"
+  amount: 1.0
+  amount_type: percent_of_equipment
+  source: assumption
+
+- row_id: c-004
+  row_label: "Compressor redundancy"
+  amount: 5.0
+  amount_type: percent_of_equipment
+  source: assumption
+
+- row_id: c-006
+  row_label: "Advanced control system"
+  amount: 2.0
+  amount_type: percent_of_equipment
+  source: assumption
+
+- row_id: c-007
+  row_label: "Installation and civil works"
+  amount: 3.0
+  amount_type: percent_of_equipment
+  source: assumption
+
+- row_id: c-012
+  row_label: "Training for operators and maintenance"
+  amount: 1.0
+  amount_type: percent_of_equipment
+  source: assumption
+
+- row_id: c-020
+  row_label: "Extended lead time buffer"
+  amount: 14.0
+  amount_type: days
+  source: assumption

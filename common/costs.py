@@ -55,6 +55,8 @@ class CostTracker:
         latency_s: float = 0.0,
         cached: bool = False,
         prompt_hash: str | None = None,
+        run_id: str | None = None,
+        cost_usd: float | None = None,
     ) -> dict:
         """Record one model call. A cache hit costs nothing."""
         cost = 0.0 if cached else price(model, tokens_in, tokens_out)
@@ -67,9 +69,10 @@ class CostTracker:
             "tokens_in": tokens_in,
             "tokens_out": tokens_out,
             "latency_s": round(latency_s, 3),
-            "cost_usd": cost,  # null = no known price
+            "cost_usd": cost if cost_usd is None else cost_usd,
             "cached": cached,
             "prompt_hash": prompt_hash,
+            "run_id": run_id,
         }
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as fh:
@@ -96,23 +99,24 @@ class CostTracker:
     def _sum(entries: list[dict]) -> dict:
         return {
             "calls": len(entries),
-            "cached_calls": sum(1 for e in entries if e["cached"]),
-            "unpriced_calls": sum(1 for e in entries if e["cost_usd"] is None),
-            "tokens_in": sum(e["tokens_in"] for e in entries),
-            "tokens_out": sum(e["tokens_out"] for e in entries),
-            "latency_s": round(sum(e["latency_s"] for e in entries), 3),
-            "cost_usd": round(sum(e["cost_usd"] or 0.0 for e in entries), 6),
+            "cached_calls": sum(1 for e in entries if e.get("cached")),
+            "unpriced_calls": sum(1 for e in entries if e.get("cost_usd") is None),
+            "tokens_in": sum(e.get("tokens_in", 0) for e in entries),
+            "tokens_out": sum(e.get("tokens_out", 0) for e in entries),
+            "latency_s": round(sum(e.get("latency_s", 0.0) for e in entries), 3),
+            "cost_usd": round(sum(e.get("cost_usd") or 0.0 for e in entries), 6),
         }
 
     def totals(self, job_id: str | None = None) -> dict:
-        """Run totals plus a breakdown by agent and by job."""
+        """Run totals plus a breakdown by agent, job, and run."""
         entries = self.entries(job_id)
         result = self._sum(entries)
-        for key, name in (("agent", "by_agent"), ("job_id", "by_job")):
+        for key, name in (("agent", "by_agent"), ("job_id", "by_job"), ("run_id", "by_run")):
             groups: dict[str, list[dict]] = {}
             for e in entries:
                 groups.setdefault(str(e[key]), []).append(e)
             result[name] = {k: self._sum(v) for k, v in groups.items()}
+        result["total"] = self._sum(entries)
         return result
 
     def run_meta(self, entries: list[dict], latency_s: float | None = None) -> RunMeta:

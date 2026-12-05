@@ -1,0 +1,161 @@
+CIRCUITPRO INDUSTRIES
+Letter of Transmittal
+Project Alpha - Data Center Electrical Package
+Section 26 13 00 - Low Voltage Switchgear
+January 20, 2027
+
+To: Project Alpha Owner
+Re: Proposal for 480 V Metal-Enclosed Switchgear
+
+Dear Sir or Madam:
+
+CircuitPro Industries is pleased to submit this proposal for the
+supply of the 480 V metal-enclosed switchgear main distribution
+lineup for Project Alpha.
+
+Our team has reviewed Section 26 13 00 in detail and confirms full
+compliance with all technical requirements. This proposal includes
+the complete equipment package, factory acceptance testing,
+documentation, and warranty as described herein.
+
+We are committed to delivering a switchgear solution that meets
+your operational requirements and schedule. We welcome the
+opportunity to discuss any aspect of this proposal with your
+team.
+
+Sincerely,
+CircuitPro Industries
+Attn: Executive Sales
+
+---PAGE---
+CIRCUITPRO INDUSTRIES
+PRICE SCHEDULE
+Project Alpha - Section 26 13 00
+
+Item                        Description                          Qty   Unit     Total
+--------------------------------------------------------------------------
+1.0     Main switchgear lineup (4000 A bus)                    1    LS     720,000
+2.0     Drawout circuit breakers (all sizes)                  1    LS     235,000
+3.0     Bus bars, silver-plated copper                        1    LS      92,000
+4.0     Power meters (PowerSight PM-900)                     1    LS      28,000
+5.0     Factory acceptance testing (witnessed)                1    LS      62,000
+6.0     Site acceptance testing support                       1    LS      30,000
+7.0     O&M manuals and as-built documentation                1    LS      24,000
+8.0     Spare parts allowance                                 1    LS      15,000
+9.0     Operator and maintenance training (2 days)            1    LS      20,000
+10.0    Seismic qualification certificate                     1    LS      18,000
+--------------------------------------------------------------------------
+                                             Subtotal:         1,244,000
+                                             Sales tax (7.25%):  90,190
+                                             TOTAL:             1,334,190
+
+All prices in USD. This price schedule is subject to the terms and
+conditions set forth in this proposal.
+
+---PAGE---
+CIRCUITPRO INDUSTRIES
+SCOPE OF WORK
+Project Alpha - Section 26 13 00
+
+1. EQUIPMENT SUPPLY
+   Complete 480 V metal-enclosed switchgear main distribution lineup:
+   - Main bus continuous current rating: 4000 A
+   - Short-circuit current rating: 65 kA
+   - Lineup load capacity: 2500 kW real load
+   - Drawout type circuit breakers, all sizes per spec
+   - Silver-plated copper bus bars
+   - Enclosure depth not to exceed 72 in.
+   - PowerSight PM-900 power meters, all required positions
+   - Infrared inspection windows on all rear covers
+
+2. FACTORY ACCEPTANCE TESTING
+   FAT will be performed at our facility per Section 26 13 00,
+   Part 3. A witness by the purchaser's representative is
+   welcome. FAT includes routine tests, power frequency
+   withstand, and insulation resistance verification.
+
+3. SITE ACCEPTANCE TESTING SUPPORT
+   One (1) field engineer will support SAT activities for
+   3 business days, including functional checks, protection
+   relay verification, and recording tests.
+
+4. DOCUMENTATION
+   - Shop drawings (3 sets hardcopy, 1 set digital)
+   - Bill of material
+   - Operation and maintenance manuals (2 sets)
+   - As-built documentation upon completion
+
+5. SPARE PARTS
+   A spare parts allowance of $15,000 is included in the total
+   price. No physical spare parts are included in the delivery
+   scope. The allowance is available for purchase of spare parts
+   from our catalog at standard list pricing, net of the
+   allowance credit.
+
+6. TRAINING
+   Two (2) days of classroom training for operator and
+   maintenance personnel at our facility.
+
+---PAGE---
+CIRCUITPRO INDUSTRIES
+TERMS AND CONDITIONS
+Project Alpha - Section 26 13 00
+
+1. DELIVERY
+   Delivery is DDP to the job site. Risk of loss passes to us
+   upon acceptance at the site. Estimated delivery is 24 weeks
+   from order placement.
+
+2. PAYMENT
+   Payment terms are net 45 days from date of invoice. Milestone
+   billing: 15% on order confirmation, 50% on FAT witness, 25% on
+   shipment, 10% on delivery.
+
+3. PRICE VALIDITY
+   This offer is valid for sixty (60) days from the date of
+   submission.
+
+4. WARRANTY
+   Warranty period is 24 months from date of delivery. We warrant
+   the equipment against defects in materials and workmanship
+   for the stated period.
+
+5. ESCALATION
+   Prices are subject to a 5% escalation if raw material costs
+   increase by more than 10% between the date of this proposal
+   and the date of order placement. The purchaser will be
+   notified in writing if the escalation applies.
+
+6. GOVERNING LAW
+   This agreement shall be governed by the laws of the State of
+   New York. Any disputes shall be resolved by binding
+   arbitration in New York County.
+
+7. LIMITATION OF LIABILITY
+   Our total liability shall not exceed the contract price.
+   Consequential and indirect damages are excluded.
+
+---PAGE---
+CIRCUITPRO INDUSTRIES
+CERTIFICATIONS AND COMPLIANCE
+Project Alpha - Section 26 13 00
+
+UL LISTING
+The switchgear lineup is listed to UL 1558. The current listing
+certificate will be furnished with the submittal package.
+
+SEISMIC QUALIFICATION
+A seismic qualification certificate for the assembled lineup is
+included in the scope and will be furnished upon completion of
+factory assembly.
+
+STANDARDS COMPLIANCE
+The equipment complies with all applicable provisions of:
+- IEEE C37.20.2 (Low-Voltage Metal-Enclosed Switchgear)
+- NEC Article 408 (Switchboards)
+- All project-specific requirements in Section 26 13 00
+
+INSURANCE
+CircuitPro Industries maintains commercial general liability
+insurance with limits not less than $5,000,000 per occurrence.
+Certificates of insurance will be furnished upon request.

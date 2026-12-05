@@ -1,0 +1,25 @@
+{
+  "scenario": "s2_spec_deviation",
+  "seed": 42,
+  "start": "2027-01-10",
+  "goal": "Evaluate Project Alpha submittals for compliance with spec requirements.",
+  "documents": {
+    "spec": "/home/denver/Projects/hackthon/data/project_alpha/spec/switchgear_spec.txt",
+    "submittals": [
+      "/home/denver/Projects/hackthon/data/project_alpha/submittals/subA.txt",
+      "/home/denver/Projects/hackthon/data/project_alpha/submittals/subB.txt"
+    ]
+  },
+  "traps": [
+    {"trap_id": "T3", "doc": "submittal", "page": 1, "expected": "deviation", "severity": "blocking"},
+    {"trap_id": "T4", "doc": "submittal", "page": 2, "expected": "missing", "severity": "blocking"},
+    {"trap_id": "T5", "doc": "submittal", "page": 3, "expected": "unclear", "severity": "needs_human"},
+    {"trap_id": "T10", "doc": "submittal", "page": 4, "expected": "contradiction", "severity": "blocking"}
+  ],
+  "expected_findings": {
+    "T3": {"type": "deviation", "severity": "blocking", "message": "kW vs kVA mismatch"},
+    "T4": {"type": "missing", "severity": "blocking", "message": "Required seismic certification missing"},
+    "T5": {"type": "unclear", "severity": "needs_human", "message": "Or equal substitution presented as compliant"},
+    "T10": {"type": "contradiction", "severity": "blocking", "message": "Summary page and detail page give different bus ratings"}
+  }
+}

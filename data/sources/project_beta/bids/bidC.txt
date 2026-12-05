@@ -1,0 +1,92 @@
+NORTHSTAR REFRIGERATION CORP.
+Transmittal
+Project Beta - 500 Ton Chiller
+Ref: NRC-2027-221
+February 6, 2027
+
+To: Project Beta Owner
+Re: Offer for 500 Ton Chiller
+
+We submit this offer for the 500 ton chiller for
+Project Beta. This transmittal, the Pricing, the
+Technical Data, the Assumptions and Exclusions, and
+the Conditions of Offer together define our offer.
+
+Northstar Refrigeration Corp. is a manufacturer of
+water-cooled chillers with a thirty year track record.
+
+Northstar Refrigeration Corp.
+Estimating Department
+
+---PAGE---
+NORTHSTAR REFRIGERATION CORP.
+PRICING
+Project Beta - 500 Ton Chiller
+All amounts USD.
+
+Item                    Description                                  Qty  Unit     Amount
+1.0     Chiller, 500 ton water-cooled (as rated)                   1    EA   1,880,000
+2.0     Controls and BMS interface                                 1    LS     120,000
+3.0     O&M manuals and as-built drawings                          1    LS      35,000
+4.0     Factory acceptance testing                                 1    LS      55,000
+5.0     Recommended spare parts                                    1    LS      60,000
+6.0     Operator training                                          1    LS      38,000
+7.0     Foundation and setting                                     1    LS      72,000
+                                             Subtotal:               2,260,000
+                                             Sales tax (7.25%):        163,850
+                                             TOTAL:                   2,423,850
+
+---PAGE---
+NORTHSTAR REFRIGERATION CORP.
+TECHNICAL DATA
+Project Beta - 500 Ton Chiller
+
+1. REFRIGERANT
+   Refrigerant: R-134a per AHRI 550/590.
+
+2. CAPACITY
+   Rated cooling capacity: 480 tons at 44 F evaporating
+   and 86 F condensing.
+
+3. COMPRESSOR
+   One (1) water-cooled screw compressor, electronic
+   capacity control.
+
+4. HEAT EXCHANGERS
+   Condenser: water-cooled shell-and-tube.
+   Evaporator: shell-and-tube.
+
+5. EFFICIENCY
+   Full load efficiency (FLE): 11.2 kW/ton.
+
+---PAGE---
+NORTHSTAR REFRIGERATION CORP.
+ASSUMPTIONS AND EXCLUSIONS
+Project Beta - 500 Ton Chiller
+
+4.1  Delivery: 26 weeks ARO from order placement.
+
+4.2  Piping, valves and electrical beyond the chiller lugs
+     and the BMS field wiring are excluded.
+
+4.3  Load testing by a third-party agency is excluded.
+
+---PAGE---
+NORTHSTAR REFRIGERATION CORP.
+CONDITIONS OF OFFER
+Project Beta - 500 Ton Chiller
+
+1. PRICE VALIDITY
+   This offer is valid for sixty (60) days from the
+   date of submission.
+
+2. ESCALATION
+   Copper surcharge: an escalation of 5% applies to
+   quoted prices after ninety (90) days from submission.
+
+3. PAYMENT
+   Payment: 30% due upon order confirmation, balance
+   net 30 days from shipment.
+
+4. WARRANTY
+   Warranty: 24 months from date of delivery.

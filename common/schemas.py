@@ -47,6 +47,14 @@ class Finding(BaseModel):
     impact: Impact | None = None
     assumptions: list[str] = []
     recommended_action: str | None = None
+    # Structured cross-check metadata (docs/conductor.md §7). Optional so all
+    # existing specialist payloads stay valid.
+    specialist: str | None = None
+    vendor: str | None = None
+    item_key: str | None = None
+    is_blocking: bool | None = None
+    lead_time_days: int | None = None
+    rank: int | None = None
 
 
 class RunMeta(BaseModel):
@@ -91,7 +99,8 @@ class Job(BaseModel):
     status: JobStatus = "planning"
 
 
-StepStatus = Literal["pending", "running", "done", "failed"]
+# waiting_human: paused at an approval gate (human decides; see conductor.md §5)
+StepStatus = Literal["pending", "running", "done", "failed", "waiting_human"]
 
 
 class Step(BaseModel):
@@ -118,6 +127,9 @@ class JobReport(BaseModel):
     recommendation: str | None = None
     decisions_needed: list[str] = []
     log_ref: str | None = None
+    # Per-step persisted outputs and how each conflict was resolved.
+    step_results: dict[str, Any] = {}
+    resolutions: list[str] = []
 
 
 # ---------------------------------------------------------- actions/approvals

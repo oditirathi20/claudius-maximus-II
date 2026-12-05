@@ -1,9 +1,0 @@
-# Adder assumptions for re-pricing (docs/bid_leveler.md §8).
-# `source` is "assumption" or a citation. Never presented as a quoted fact.
-adder_rules:
-  - row_label: "Startup and commissioning"
-    percent_of_equipment: 0.04
-    source: "assumption"
-  - row_label: "Freight and delivery terms"
-    percent_of_equipment: 0.02
-    source: "assumption"

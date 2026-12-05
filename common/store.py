@@ -38,9 +38,12 @@ def _load(text: Any) -> Any:
 
 # Allowed step status transitions (write-ahead). Terminal states have no
 # successors. A brand-new step must be created `pending`.
+# `waiting_human`: step paused for a human decision (approval gate); the
+# step resumes as running once the human decides (see conductor.md §5/§9).
 _ALLOWED: dict[str, frozenset[str]] = {
-    "pending": frozenset({"pending", "running"}),
-    "running": frozenset({"running", "done", "failed"}),
+    "pending": frozenset({"pending", "running", "waiting_human"}),
+    "running": frozenset({"running", "done", "failed", "waiting_human"}),
+    "waiting_human": frozenset({"pending", "running", "done", "failed"}),
     "done": frozenset(),
     "failed": frozenset(),
 }
@@ -55,6 +58,11 @@ class Store:
 
     def __init__(self, db_path: str) -> None:
         self.db_path = str(db_path)
+        if self.db_path != ":memory:":
+            from pathlib import Path as _Path
+            parent = _Path(self.db_path).parent
+            if str(parent) not in ("", "."):
+                parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(self.db_path)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
@@ -80,7 +88,10 @@ class Store:
                 status           TEXT NOT NULL,
                 input_ref        TEXT,
                 output_ref       TEXT,
-                idempotency_key  TEXT
+                idempotency_key  TEXT,
+                agent            TEXT,
+                tool             TEXT,
+                requires_approval INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS findings (
                 finding_id TEXT PRIMARY KEY,
@@ -121,6 +132,11 @@ class Store:
                 result_ref      TEXT NOT NULL DEFAULT '',
                 created_at      TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS step_outputs (
+                output_ref TEXT PRIMARY KEY,
+                json       TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS llm_calls (
                 call_id     TEXT PRIMARY KEY,
                 agent       TEXT,
@@ -136,6 +152,16 @@ class Store:
             );
             """
         )
+        # Migration for databases created before agent/tool/requires_approval.
+        for col, decl in (
+            ("agent", "TEXT"),
+            ("tool", "TEXT"),
+            ("requires_approval", "INTEGER NOT NULL DEFAULT 0"),
+        ):
+            try:
+                self._conn.execute(f"ALTER TABLE steps ADD COLUMN {col} {decl}")
+            except sqlite3.OperationalError:
+                pass  # column already exists
         self._conn.commit()
 
     @property
@@ -186,8 +212,18 @@ class Store:
         return d
 
     # --------------------------------------------------------------- steps
+    def get_jobs(self) -> list[dict]:
+        """Get all jobs from database."""
+        rows = self._conn.execute("SELECT * FROM jobs").fetchall()
+        return [{"job_id": r[0], "goal_text": r[1], "status": r[2], "params_json": r[3], "created_at": r[4]} for r in rows]
 
-    def save_step(self, step: Any) -> None:
+    def save_step(self, step: Any, *, allow_reset: bool = False) -> None:
+        """Persist a step.
+
+        ``allow_reset`` lets replanning reopen already-terminal steps
+        (done/failed -> pending); normal execution keeps the write-ahead
+        transition table strict.
+        """
         data = step.model_dump() if hasattr(step, "model_dump") else dict(step)
         step_id = data["step_id"]
         new_status = data.get("status", "pending")
@@ -204,7 +240,7 @@ class Store:
                 raise StepTransitionError(
                     f"new step {step_id!r} must start 'pending', got {new_status!r}"
                 )
-        else:
+        elif not allow_reset:
             old_status = old["status"]
             if new_status not in _ALLOWED[old_status]:
                 raise StepTransitionError(
@@ -215,12 +251,15 @@ class Store:
         deps = data.get("depends_on", data.get("deps", []))
         self._conn.execute(
             "INSERT INTO steps "
-            "(step_id, job_id, name, deps, status, input_ref, output_ref, idempotency_key) "
-            "VALUES (?,?,?,?,?,?,?,?) "
+            "(step_id, job_id, name, deps, status, input_ref, output_ref, idempotency_key, "
+            " agent, tool, requires_approval) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?) "
             "ON CONFLICT(step_id) DO UPDATE SET "
             "job_id=excluded.job_id, name=excluded.name, deps=excluded.deps, "
             "status=excluded.status, input_ref=excluded.input_ref, "
-            "output_ref=excluded.output_ref, idempotency_key=excluded.idempotency_key",
+            "output_ref=excluded.output_ref, idempotency_key=excluded.idempotency_key, "
+            "agent=excluded.agent, tool=excluded.tool, "
+            "requires_approval=excluded.requires_approval",
             (
                 step_id,
                 data.get("job_id", ""),
@@ -230,9 +269,20 @@ class Store:
                 data.get("input_ref"),
                 data.get("output_ref"),
                 data.get("idempotency_key"),
+                data.get("agent"),
+                data.get("tool"),
+                1 if data.get("requires_approval") else 0,
             ),
         )
         self._conn.commit()
+
+    @staticmethod
+    def _step_row_to_dict(row) -> dict:
+        d = dict(row)
+        d["deps"] = _load(d["deps"])
+        if "requires_approval" in d:
+            d["requires_approval"] = bool(d["requires_approval"])
+        return d
 
     def get_step(self, step_id: str) -> dict | None:
         row = self._conn.execute(
@@ -240,10 +290,45 @@ class Store:
         ).fetchone()
         if row is None:
             return None
-        d = dict(row)
-        d["deps"] = _load(d["deps"])
-        return d
+        return self._step_row_to_dict(row)
 
+    def get_steps_by_job(self, job_id: str) -> list[dict]:
+        """Get all steps for a job."""
+        rows = self._conn.execute("SELECT * FROM steps WHERE job_id=? ORDER BY step_id", (job_id,)).fetchall()
+        return [self._step_row_to_dict(r) for r in rows]
+
+    # ------------------------------------------------------- step outputs
+    def save_step_output(self, step_id: str, output: dict) -> None:
+        """Persist a step's structured output, keyed by the step's output_ref
+        (falls back to step_id when the step has no output_ref)."""
+        row = self._conn.execute(
+            "SELECT output_ref FROM steps WHERE step_id=?", (step_id,)
+        ).fetchone()
+        if row is None:
+            raise KeyError(f"unknown step: {step_id}")
+        ref = row["output_ref"] or step_id
+        self._conn.execute(
+            "INSERT INTO step_outputs (output_ref, json, created_at) VALUES (?,?,?) "
+            "ON CONFLICT(output_ref) DO UPDATE SET json=excluded.json, "
+            "created_at=excluded.created_at",
+            (ref, json.dumps(output), _utcnow()),
+        )
+        self._conn.commit()
+
+    def get_step_output(self, output_ref: str) -> dict:
+        """Fetch a persisted step output ({} when absent)."""
+        row = self._conn.execute(
+            "SELECT json FROM step_outputs WHERE output_ref=?", (output_ref,)
+        ).fetchone()
+        return _load(row["json"]) if row is not None else {}
+    def get_findings_by_job(self, job_id: str) -> list[dict]:
+        """Get all findings for a job."""
+        rows = self._conn.execute("SELECT * FROM findings WHERE job_id=? ORDER BY finding_id", (job_id,)).fetchall()
+        return [dict(r) for r in rows]
+    def get_approvals_by_job(self, job_id: str) -> list[dict]:
+        """Get all approvals for a job."""
+        rows = self._conn.execute("SELECT * FROM approvals WHERE job_id=? ORDER BY approval_id", (job_id,)).fetchall()
+        return [dict(r) for r in rows]
     def next_ready_step(self, job_id: str) -> dict | None:
         """First pending step whose dependencies are all done (else None)."""
         rows = self._conn.execute(
@@ -389,7 +474,21 @@ class Store:
         ).fetchone()
         return dict(row) if row else None
 
+    def get_outbox_by_job(self, job_id: str) -> list[dict]:
+        """All mock-outbox messages for a job (queued/sent/awaiting)."""
+        rows = self._conn.execute(
+            "SELECT * FROM outbox WHERE job_id=? ORDER BY msg_id", (job_id,)
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     # --------------------------------------------------------------- ledger
+
+    def get_ledger_entry(self, key: str) -> dict | None:
+        """Ledger row for an idempotency key (None when not yet applied)."""
+        row = self._conn.execute(
+            "SELECT * FROM ledger WHERE idempotency_key=?", (key,)
+        ).fetchone()
+        return dict(row) if row else None
 
     def ledger_has(self, key: str) -> bool:
         row = self._conn.execute(

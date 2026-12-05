@@ -1,0 +1,117 @@
+VANTAGE SWITCHGEAR WORKS
+Letter of Transmittal
+Project Alpha - 480 V Switchgear Procurement
+Ref: VSW-2027-031
+January 25, 2027
+
+To: Project Alpha Owner
+Re: Proposal for 480 V Metal-Enclosed Switchgear
+
+Dear Sir or Madam:
+
+Vantage Switchgear Works is pleased to submit its proposal for the
+480 V metal-enclosed switchgear main distribution lineup for
+Project Alpha, prepared against Section 26 13 00.
+
+The scope described in this proposal reflects our standard practice
+for lineups of this class. Where the specification and our standard
+terms differ, the scope statement below applies until the Owner's
+requirements are confirmed in writing.
+
+We look forward to discussing this proposal with your team.
+
+Vantage Switchgear Works
+Business Development
+
+---PAGE---
+VANTAGE SWITCHGEAR WORKS
+PRICE SCHEDULE
+Project Alpha - Section 26 13 00
+All amounts USD.
+
+Item                        Description                                Qty  Unit     Total
+1.0     Main switchgear lineup (4000 A bus)                          1  LS    737,000
+2.0     Drawout circuit breakers (all sizes)                         1  LS    228,000
+3.0     Bus bars, silver-plated copper                               1  LS     88,000
+4.0     Power meters (PowerSight PM-900)                             1  LS     25,000
+5.0     Factory acceptance testing                                   1  LS     61,000
+6.0     O&M manuals and as-built documentation                       1  LS     23,000
+7.0     Seismic qualification certificate                            1  LS     18,000
+8.0     Ancillary accessories (N.I.C.)                               1  LS      N.I.C.
+9.0     Spare parts (list TBD)                                       1  LS      N.I.C.
+                                             Subtotal (priced items): 1,180,000
+                                             Sales tax (7.25%):             85,550
+                                             TOTAL (priced items):       1,265,550
+
+N.I.C. (no information contained) line items are excluded from the
+subtotal and will be priced at order stage.
+
+---PAGE---
+VANTAGE SWITCHGEAR WORKS
+SCOPE OF WORK
+Project Alpha - Section 26 13 00
+
+1. STARTUP AND COMMISSIONING
+   Startup and commissioning as required.
+
+2. DELIVERY
+   Estimated delivery is subject to site conditions and is not
+   guaranteed until the site is confirmed ready to receive.
+
+3. SPARE PARTS
+   Spare parts list and quantity TBD at this time.
+
+4. TRAINING
+   Training will be provided as required by the Owner.
+
+5. DOCUMENTATION
+   Shop drawings, bill of material and two sets of O&M manuals
+   will be furnished with the shipment. As-builts follow
+   completion.
+
+6. WARRANTY
+   Warranty applies as per our standard terms and conditions.
+
+7. FACTORY ACCEPTANCE TESTING
+   FAT will be performed at our facility. A witness by the
+   Owner's representative is welcome.
+
+---PAGE---
+VANTAGE SWITCHGEAR WORKS
+COMMERCIAL CLARIFICATIONS
+Project Alpha - Section 26 13 00
+
+The following points are stated for transparency:
+
+4.1  Erection and on-site supervision are not included in this
+     offer; installation remains with the Owner's contractor.
+
+4.2  All prices are exclusive of insurance, which the Owner
+     will arrange.
+
+4.3  Any change to ratings, enclosure dimensions or metering
+     configuration after acceptance is a change order.
+
+These clarifications do not alter the total in the Price Schedule.
+
+---PAGE---
+VANTAGE SWITCHGEAR WORKS
+TERMS AND CONDITIONS
+Project Alpha - Section 26 13 00
+
+1. DELIVERY
+   Delivery is DDP to the job site. The indicative delivery date
+   is as stated in the Scope of Work and remains subject to the
+   site readiness confirmed in writing.
+
+2. PAYMENT
+   Payment terms are net 30 days from date of invoice. Milestone
+   billing is available upon mutual agreement.
+
+3. PRICE VALIDITY
+   This offer is valid for sixty (60) days from the date of
+   submission.
+
+4. GOVERNING LAW
+   This agreement is governed by the laws of the State of
+   Washington. Disputes go to binding arbitration in King County.

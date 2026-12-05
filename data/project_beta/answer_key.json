@@ -1,0 +1,107 @@
+{
+  "scenarios": {
+    "S8": {
+      "goal": "Level the three Project Beta chiller bids against the 500 ton specification: find the planted exclusions, deviations and commercial flags with verified quotes, and rank the bids by leveled cost",
+      "traps": [
+        {
+          "id": "T25",
+          "doc": "bidB.pdf",
+          "page": 4,
+          "quote": "Startup and commissioning are not included in this offer",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "commissioning"
+        },
+        {
+          "id": "T26",
+          "doc": "bidB.pdf",
+          "page": 4,
+          "quote": "Delivery terms are FOB factory",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "freight"
+        },
+        {
+          "id": "T27",
+          "doc": "bidB.pdf",
+          "page": 4,
+          "quote": "Spare parts and consumables are not included in this offer",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "spare_parts"
+        },
+        {
+          "id": "T28",
+          "doc": "bidB.pdf",
+          "page": 5,
+          "quote": "valid for thirty (30) calendar days",
+          "expected_type": "risk"
+        },
+        {
+          "id": "T29",
+          "doc": "bidB.pdf",
+          "page": 5,
+          "quote": "50% advance upon order confirmation",
+          "expected_type": "commercial_flag"
+        },
+        {
+          "id": "T30",
+          "doc": "bidA.pdf",
+          "page": 5,
+          "quote": "twelve (12) months from acceptance at the site",
+          "expected_type": "deviation",
+          "expected_adder_assumption": "warranty_extension"
+        },
+        {
+          "id": "T31",
+          "doc": "bidA.pdf",
+          "page": 3,
+          "quote": "spare parts allowance of $25,000",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "spare_parts"
+        },
+        {
+          "id": "T32",
+          "doc": "bidA.pdf",
+          "page": 3,
+          "quote": "or approved equal",
+          "expected_type": "needs_human"
+        },
+        {
+          "id": "T33",
+          "doc": "bidC.pdf",
+          "page": 3,
+          "quote": "Rated cooling capacity: 480 tons",
+          "expected_type": "deviation",
+          "expected_adder_assumption": "additional_capacity"
+        },
+        {
+          "id": "T34",
+          "doc": "bidC.pdf",
+          "page": 4,
+          "quote": "Delivery: 26 weeks ARO from order placement",
+          "expected_type": "risk"
+        },
+        {
+          "id": "T35",
+          "doc": "bidC.pdf",
+          "page": 5,
+          "quote": "an escalation of 5% applies to quoted prices",
+          "expected_type": "commercial_flag"
+        }
+      ],
+      "expected_rankings": {
+        "before": [
+          "B",
+          "C",
+          "A"
+        ],
+        "after": [
+          "C",
+          "B",
+          "A"
+        ]
+      }
+    }
+  },
+  "verification_command": ".venv/bin/python data/verify_answer_key.py project_beta",
+  "verify_script": "data/verify_answer_key.py",
+  "written_at": "2026-12-05T07:42:06Z"
+}

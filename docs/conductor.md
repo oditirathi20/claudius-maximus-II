@@ -8,8 +8,8 @@ Take a goal like *"Award the 480 V switchgear package for Project Alpha by 2027-
 ## 2. Responsibilities (checklist)
 - [ ] Parse the goal into a structured `Job`
 - [ ] Generate and store a step plan; replan when something fails or new info arrives
-- [ ] Route steps to specialists by reading tool descriptions (no hard-coded `if equipment == ...`)
-- [ ] Call specialists over MCP with typed inputs
+- [ ] Route steps to specialists by reading tool descriptions via the switchable decision model (cloud OpenAI or local OpenAI-compatible server at `http://127.0.0.1:10003/v1`; no hard-coded `if equipment == ...`)
+- [ ] Call specialists over MCP with typed inputs constructed from `Job`, `project_dir`, and prior step outputs
 - [ ] Verify specialist outputs (evidence check, schema check)
 - [ ] Cross-check specialists against each other and handle disagreement
 - [ ] Gate irreversible/commitment actions behind human approval
@@ -20,7 +20,7 @@ Take a goal like *"Award the 480 V switchgear package for Project Alpha by 2027-
 - [ ] Handle errors: retry, back off, escalate
 
 ## 3. Inputs and outputs
-**Input:** free text goal; a project folder (specs, bids, submittals, PO/schedule); list of specialist MCP servers and tool descriptions.
+**Input:** free text goal; a project folder (`--project-dir`, defaulting to `./data/project_<project>` with specs, bids, submittals, PO/schedule); list of specialist MCP servers and tool descriptions (from `.env` / config).
 **Output:** `JobReport` = plan, per-step results, findings (all with evidence), conflicts and how they were resolved, recommendation, decisions needed, link to full log.
 
 ### Job (structured)
@@ -36,12 +36,12 @@ Take a goal like *"Award the 480 V switchgear package for Project Alpha by 2027-
   "status": "planning | running | waiting_human | done | failed"
 }
 ```
-If the goal lacks a required field (package, project, need-by), the Conductor asks one clarifying question instead of guessing.
+If the goal lacks a required field (`package`, `project`, `need-by`; `budget` is optional), the Conductor asks one clarifying question instead of guessing (prompts once interactively in CLI `run`, or exits non-zero if non-interactive).
 
 ## 4. Components
 | File | Role |
 |---|---|
-| `main.py` | CLI: `run "<goal>"`, `approve <id>`, `reject <id>`, `resume <job>`, `status`, `log` |
+| `main.py` | CLI: `run "<goal>" [--project-dir <path>]`, `approve <id>`, `reject <id> [--reason "<text>"]`, `resume <job>`, `status`, `log`. `approve`/`reject` update the approval record (and replan on reject); `resume <job>` continues execution. |
 | `goal_parser.py` | LLM extracts fields into `Job`; deterministic validation |
 | `planner.py` | Produces ordered steps with dependencies; stores plan; replans |
 | `executor.py` | The loop: pick next ready step, persist, execute, verify, persist |
@@ -55,7 +55,8 @@ If the goal lacks a required field (package, project, need-by), the Conductor as
 load job + state from SQLite
 while job not done:
     step = next_ready_step()          # dependencies satisfied
-    if step.requires_approval and not approved: pause -> waiting_human
+    if (step.requires_approval and not approved) or low_confidence or has_conflicts:
+        create_approval_request(); pause -> waiting_human
     key = idempotency_key(step)
     if ledger.has(key): mark done from stored result; continue
     write step.status = running       # BEFORE doing anything
@@ -70,7 +71,7 @@ while job not done:
 
 ## 6. Default plan for the main goal (illustrative, planner generates it)
 1. Parse goal -> Job
-2. Ingest documents (spec, bids, submittals)
+2. Ingest documents (spec, bids, submittals) — built-in Conductor step loading `project_dir` into `common.docstore`
 3. Bid Leveler: build checklist from spec, map all bids, re-price on common scope
 4. Compliance Checker: check the leading one or two bids' submittals
 5. Cross-check: ranking vs compliance vs lead time vs need-by date
@@ -80,7 +81,7 @@ while job not done:
 9. Final report
 
 ## 7. Cross-checking rules
-Deterministic where possible, LLM only for explaining.
+Deterministic where possible (using structured metadata on `Finding` / specialist results: `vendor`, `item_key`, `is_blocking`, `lead_time_days`, `rank`), LLM only for explaining.
 - Cheapest/best-ranked bid has a blocking compliance deviation -> `conflict`
 - Compliant bid whose lead time lands after need-by -> `conflict`
 - Two specialists cite different values for the same item -> `conflict`
@@ -93,6 +94,7 @@ Deterministic where possible, LLM only for explaining.
 | Read/analyze documents | automatic |
 | Routine status-request email to vendor | automatic (to mock outbox), logged |
 | Escalation email to project manager | automatic |
+| Vendor clarification emails (missing/ambiguous offers) | controlled by `auto_send_clarifications` switch (default `false` -> requires approval; `true` -> automatic to mock outbox, logged) |
 | Award recommendation, anything with cost/commitment/schedule change | requires approval |
 | Any action tagged irreversible | requires approval |
 Approval request shows: what, why, evidence side by side, options, confidence, and the default if the human does nothing (nothing happens).
@@ -102,7 +104,7 @@ Tables (see `docs/shared_infrastructure.md`): `jobs`, `steps`, `findings`, `appr
 
 ## 10. Verification of specialist output
 1. Pydantic schema validation (reject malformed)
-2. Evidence verifier on every `evidence.quote` (drop or mark `unverified`)
+2. Evidence verifier on every `evidence.quote` (always mark failed findings `status="unverified"`, keep in DB/logs, exclude from `crosscheck` and `recommendation`)
 3. Sanity checks (dates in range, totals match line items)
 4. If verification kills a finding, log it as `rejected_by_verifier`
 
@@ -113,10 +115,10 @@ Tables (see `docs/shared_infrastructure.md`): `jobs`, `steps`, `findings`, `appr
 
 ## 12. Edge cases to handle
 - Goal missing need-by date or package
-- Only one bid received
-- Two bids tie after re-pricing
-- Human rejects the recommendation -> replan with their constraint
-- A specialist returns `needs_human` for every row
+- Only one bid received -> run compliance, flag single-bidder warning, and pause for human approval
+- Two bids tie after re-pricing -> break tie using secondary criteria (including vendor trust/history score), with fallback tie-breaker if identical
+- Human rejects the recommendation -> replan with their `--reason` constraint
+- A specialist returns `needs_human` for every row -> pause for human review / trigger vendor clarification emails rather than recommending
 - Job resumed twice
 
 ## 13. Tests (write first)

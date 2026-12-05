@@ -1,0 +1,28 @@
+Submittal B
+Vendor: Beta Electrical
+Project Alpha
+------------------------
+
+Page 1 of 4
+
+POWER REQUIREMENTS
+The equipment is rated for 480V AC, 3-phase, 60 Hz.
+Output: 1000 kVA.
+
+Page 2 of 4
+
+CERTIFICATIONS
+The equipment meets the following certifications:
+- UL certified
+- CE certified
+Note: IEC certification is pending.
+
+Page 3 of 4
+
+WARRANTY
+Extended warranty: 24 months from date of delivery.
+
+Page 4 of 4
+
+TERMS AND CONDITIONS
+This offer is subject to site conditions and final approval.

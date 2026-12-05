@@ -1,0 +1,18 @@
+{
+  "scenario": "s10_crash_resume",
+  "seed": 42,
+  "start": "2027-01-10",
+  "events": [
+    {"event_id": "ev-001", "sim_time": "2027-01-10", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-002", "sim_time": "2027-01-15", "type": "award", "po": "PO-1001", "payload": {"winner": "bidA"}},
+    {"event_id": "ev-003", "sim_time": "2027-01-20", "type": "order", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-004", "sim_time": "2027-01-25", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-005", "sim_time": "2027-01-30", "type": "email_queue", "po": "PO-1001", "payload": {"count": 1}},
+    {"event_id": "ev-006", "sim_time": "2027-02-05", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-007", "sim_time": "2027-02-10", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-008", "sim_time": "2027-02-15", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-009", "sim_time": "2027-02-20", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-010", "sim_time": "2027-03-01", "type": "none", "po": "PO-1001", "payload": {}},
+    {"event_id": "ev-011", "sim_time": "2027-03-06", "type": "none", "po": "PO-1001", "payload": {}}
+  ]
+}
