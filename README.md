@@ -102,7 +102,7 @@ Measured on 2026-12-04 to 2026-12-06 with our own synthetic documents.
 
 | Scenario | What is checked | Result |
 |---|---|---|
-| S1 bid traps | 8 planted traps in 3 bids | 8/8 found. The first scoring found 6/8; two code bugs were then fixed |
+| S1 bid traps | 8 planted traps in 3 bids | 8/8 found. The first scoring found 6/8; we then fixed a warranty bug and added a 45-day award window |
 | S1 ranking flip | cheapest bid should fall after leveling | **Not reproduced.** With the current assumed adders the cheapest bid stays cheapest (1,056,413 quoted, 1,172,618 leveled) |
 | S2 compliance | 6 planted traps in 2 submittals | 6/6 after tuning. **The first run found 3/6** |
 | S3 silent vendor | order and dates of actions | pass (deterministic) |
