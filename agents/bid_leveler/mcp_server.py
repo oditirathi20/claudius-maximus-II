@@ -133,13 +133,17 @@ def level_bids(
 
 
 def detect_red_flags(job_id: str, matrix: dict[str, dict], pricing_rows: list[dict]) -> dict:
-    """Detect red flags from a bid mapping matrix and leveled pricing.
+    """Legacy placeholder tool, kept only until the five-tool server lands.
 
-    `matrix`: {bid_id: {row_id: {status, evidence}}}
-    Returns {"job_id", "red_flags": {type: [...]}}
+    Red-flag detection is now a pipeline stage folded into findings, not a
+    tool: the deterministic rules live in :mod:`agents.bid_leveler.redflags`
+    (``run_red_flags``), which works over ingested documents via
+    ``common.docstore`` and returns ``common.schemas.Finding`` objects.
+    The matrix/pricing inputs here carry no verifiable quotes, so no
+    findings can be produced from them.
+    Returns {"job_id", "red_flags": {}}
     """
-    flags = redflags.detect_red_flags(matrix, pricing_rows)
-    return {"job_id": job_id, "red_flags": flags}
+    return {"job_id": job_id, "red_flags": {}}
 
 
 def draft_clarifications(

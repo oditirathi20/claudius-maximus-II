@@ -1,0 +1,107 @@
+ARCTIQ THERMAL SYSTEMS
+Transmittal
+Project Beta - 500 Ton Chiller Procurement
+Ref: ATQ-2027-114
+February 2, 2027
+
+To: Project Beta Owner
+Re: Proposal for 500 Ton Water-Cooled Chiller
+
+1. ArctiQ Thermal Systems submits this proposal for one
+   (1) 500 ton water-cooled chiller for Project Beta,
+   prepared against the chiller specification.
+
+2. This transmittal, the Commercial Proposal, the
+   Technical Proposal and the Terms and Conditions
+   together form the complete offer.
+
+3. We appreciate the opportunity to support Project Beta
+   and are available to present this proposal in person.
+
+ArctiQ Thermal Systems
+Sales Engineering
+
+---PAGE---
+ARCTIQ THERMAL SYSTEMS
+COMMERCIAL PROPOSAL
+Project Beta - 500 Ton Chiller
+All amounts USD.
+
+Item                    Description                                   Qty  Unit     Amount
+1.0     Water-cooled chiller, 500 ton (complete)                    1    EA   1,850,000
+2.0     BMS interface and monitoring package                        1    LS     145,000
+3.0     As-built drawings and O&M manuals                           1    LS      45,000
+4.0     Factory acceptance testing                                  1    LS      68,000
+5.0     Spare parts allowance                                       1    LS      25,000
+6.0     Operator and maintenance training                           1    LS      62,000
+7.0     Warranty administration                                     1    LS      35,000
+8.0     Setting, foundation and civil works                         1    LS     180,000
+                                              Subtotal:              2,410,000
+                                              Sales tax (7.25%):      174,725
+                                              TOTAL:                   2,584,725
+
+---PAGE---
+ARCTIQ THERMAL SYSTEMS
+TECHNICAL PROPOSAL
+Project Beta - 500 Ton Chiller
+
+1. REFRIGERANT
+   Refrigerant: R-134a, charge sized to AHRI 550/590.
+
+2. CAPACITY
+   Nominal cooling capacity: 500 tons at 44 F evaporating
+   and 86 F condensing, per AHRI 550/590.
+
+3. COMPRESSOR
+   One (1) water-cooled screw compressor with electronic
+   capacity control.
+
+4. HEAT EXCHANGERS
+   Condenser: water-cooled shell-and-tube.
+   Evaporator: shell-and-tube, or approved equal.
+
+5. CONTROLS
+   Microprocessor controller with BMS interface, trend
+   logging and remote alarm relay.
+
+6. SPARE PARTS
+   The spare parts allowance of $25,000 is a price
+   provision, not physical parts; it is credited at the
+   order stage against a formal spares list.
+
+---PAGE---
+ARCTIQ THERMAL SYSTEMS
+QUALIFICATIONS, CERTIFICATIONS AND TESTING
+Project Beta - 500 Ton Chiller
+
+1. The chiller is AHRI certified, UL listed and carries
+   CE marking for the supplied configuration.
+
+2. Factory acceptance testing (FAT) is included and is
+   witnessed by the Owner's representative.
+
+3. Site acceptance testing (SAT) support is included for
+   the first thirty (30) days after installation.
+
+4. As-built drawings and two (2) sets of O&M manuals are
+   furnished with the equipment.
+
+---PAGE---
+ARCTIQ THERMAL SYSTEMS
+TERMS AND CONDITIONS
+Project Beta - 500 Ton Chiller
+
+1. DELIVERY
+   Delivery: 22 weeks ARO from order placement, DDP to
+   the job site.
+
+2. WARRANTY
+   Warranty period: twelve (12) months from acceptance at the site.
+
+3. PAYMENT
+   Payment: 20% due upon order confirmation, balance
+   net 30 days from shipment.
+
+4. PRICE VALIDITY
+   This offer is valid for ninety (90) days from the
+   date of submission.

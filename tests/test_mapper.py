@@ -138,3 +138,70 @@ def test_assumption_label_is_not_evidence(store):
     assert not isinstance(label, RowEvidence)
     row = verbatim_evidence("bidA.pdf", 1, "All equipment is delivered DDP to site.", store)
     assert label not in row.quote
+
+
+# ------------------------------------------------------- confidence (T119)
+
+
+from agents.bid_leveler.confidence import (
+    apply_finding_confidence,
+    apply_row_confidence,
+    assess_confidence,
+)
+
+
+@pytest.mark.parametrize(
+    "model_conf,verified,rules_agree,expected_gate,expected_human",
+    [
+        (0.9, True, True, "verified", False),
+        (0.85, True, None, "verified", False),
+        (0.4, True, None, "needs_human", True),
+        (0.95, False, True, "unverified", True),
+        (0.7, True, False, "needs_human", True),
+        (0.9, True, False, "needs_human", True),
+    ],
+)
+def test_confidence_table_high_low_verifier_and_disagreement(
+    model_conf, verified, rules_agree, expected_gate, expected_human
+):
+    score, gate_status, needs_human = assess_confidence(
+        model_conf, verified, rules_agree=rules_agree, threshold=0.6
+    )
+    assert gate_status == expected_gate
+    assert needs_human is expected_human
+    if not verified:
+        assert score < 0.6
+
+
+def test_required_unclear_row_sets_needs_human_and_never_upgrades():
+    status, score, needs_human = apply_row_confidence(
+        "unclear", 0.95, verified=True, required=True, rules_agree=True
+    )
+    assert status == "unclear"
+    assert needs_human is True
+    assert score >= 0.6
+
+
+def test_verified_included_row_does_not_set_needs_human():
+    status, score, needs_human = apply_row_confidence(
+        "included", 0.85, verified=True, required=True, rules_agree=True
+    )
+    assert status == "included"
+    assert needs_human is False
+    assert score >= 0.85
+
+
+def test_unverified_included_row_downgrades_to_unclear_needs_human():
+    status, score, needs_human = apply_row_confidence(
+        "included", 0.99, verified=False, required=True
+    )
+    assert status == "unclear"
+    assert needs_human is True
+    assert score <= 0.3
+
+
+def test_finding_confidence_caps_unverified_below_threshold():
+    score, gate_status, needs_human = apply_finding_confidence(0.92, verified=False)
+    assert gate_status == "unverified"
+    assert needs_human is True
+    assert score < 0.6

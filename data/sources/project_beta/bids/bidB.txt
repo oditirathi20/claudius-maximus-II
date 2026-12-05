@@ -1,0 +1,109 @@
+MERIDIAN COOLING TECHNOLOGIES
+Cover Letter
+Project Beta - Chiller Supply and Installation
+Ref: MCT-2027-087
+February 4, 2027
+
+To: Project Beta Owner
+Re: Offer for 500 Ton Chiller Package
+
+Dear Sir or Madam:
+
+Thank you for the invitation to bid. Meridian Cooling
+Technologies offers to supply the 500 ton chiller package
+for Project Beta as described in this offer.
+
+This cover letter, the Offer Summary, the Scope of Supply,
+the Exclusions and Conditions, and the Terms define our
+offer. Where this offer is silent, our standard conditions
+apply.
+
+We welcome the chance to earn your confidence.
+
+Meridian Cooling Technologies
+Commercial Manager
+
+---PAGE---
+MERIDIAN COOLING TECHNOLOGIES
+OFFER SUMMARY
+Project Beta - Chiller Package
+All amounts USD.
+
+Item                    Description                                  Qty  Unit     Amount
+1.0     Chiller unit, 500 ton water-cooled                         1    EA   1,720,000
+2.0     BMS interface                                              1    LS      95,000
+3.0     O&M manuals and as-built drawings                          1    LS      30,000
+4.0     Factory acceptance testing                                 1    LS      48,000
+5.0     Operator and maintenance training                          1    LS      42,000
+6.0     Installation and civil works                               1    LS     185,000
+                                             Subtotal:               2,120,000
+                                             Sales tax (7.25%):        153,700
+                                             TOTAL:                   2,273,700
+
+---PAGE---
+MERIDIAN COOLING TECHNOLOGIES
+SCOPE OF SUPPLY
+Project Beta - Chiller Package
+
+1. REFRIGERANT
+   Refrigerant: R-134a per the specification.
+
+2. CAPACITY
+   Rated capacity: 500 tons at the spec test conditions.
+
+3. COMPRESSOR
+   One (1) open-drive screw compressor, electronic
+   capacity control.
+
+4. HEAT EXCHANGERS
+   Condenser: water-cooled shell-and-tube.
+   Evaporator: shell-and-tube.
+
+5. CONTROLS
+   Panel-mounted controller with BMS interface and
+   alarm relays.
+
+6. DOCUMENTATION
+   O&M manuals and as-built drawings are included.
+
+---PAGE---
+MERIDIAN COOLING TECHNOLOGIES
+EXCLUSIONS AND CONDITIONS
+Project Beta - Chiller Package
+
+For transparency, the following items are outside this
+offer:
+
+4.1  Startup and commissioning are not included in this offer.
+
+4.2  Delivery terms are FOB factory. Freight, rigging and
+     crane time at the site are excluded.
+
+4.3  Spare parts and consumables are not included in this offer.
+
+4.4  Utility coordination and test loop make-up water remain
+     with the Owner.
+
+The exclusions above are the complete list; nothing else
+is excluded from this offer.
+
+---PAGE---
+MERIDIAN COOLING TECHNOLOGIES
+TERMS
+Project Beta - Chiller Package
+
+1. PRICE VALIDITY
+   This offer is valid for thirty (30) calendar days from the
+   date of submission.
+
+2. PAYMENT
+   Payment: 50% advance upon order confirmation, balance
+   net 15 days after shipment.
+
+3. DELIVERY
+   Delivery: 20 weeks ARO from order placement.
+
+4. GOVERNING LAW
+   This agreement is governed by the laws of the State of
+   Oregon; disputes go to binding arbitration in
+   Multnomah County.

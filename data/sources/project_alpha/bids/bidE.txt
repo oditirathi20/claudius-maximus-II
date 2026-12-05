@@ -1,0 +1,116 @@
+EnerCore Switchgear Co.
+Cover Letter - Proposal E-2027-118
+Project Alpha: 480 V Main Distribution Switchgear
+January 22, 2027
+
+To the Owner of Project Alpha:
+
+1.  EnerCore Switchgear Co. ("EnerCore") submits this proposal
+    for the 480 V metal-enclosed main distribution switchgear
+    lineup of Project Alpha, in response to Section 26 13 00.
+
+2.  The proposal comprises this letter, the commercial schedule,
+    the technical scope, the services statement and the general
+    terms. Where this proposal and the specification differ, the
+    specification governs unless expressly noted.
+
+3.  EnerCore is prepared to hold the quoted price for the period
+    stated in the general terms and to start production on a
+    release to order.
+
+EnerCore Switchgear Co.
+Proposals Department
+
+---PAGE---
+ENERCORE SWITCHGEAR CO.
+COMMERCIAL SCHEDULE
+Project Alpha - 480 V Switchgear (Ref E-2027-118)
+All amounts USD.
+
+No.  Commercial item                                Qty   Amount
+1     Switchgear main lineup, 480 V, 4000 A        1    712,000
+2     Drawout breakers, full range                 1    231,000
+3     Silver-plated copper bus work                1     91,000
+4     Metering, PowerSight series                  1     26,000
+5     Factory acceptance testing                   1     61,000
+6     Documentation package (O&M, drawings)        1     23,500
+7     Seismic qualification certificate            1     17,500
+8     Operator and maintenance training            1     22,000
+9     Recommended spare parts package              1     36,000
+                                                  Subtotal   1,220,000
+                                                  Sales tax (7.25%)  88,450
+                                                  TOTAL        1,308,450
+
+---PAGE---
+ENERCORE SWITCHGEAR CO.
+TECHNICAL SCOPE
+Project Alpha - 480 V Switchgear
+
+1. LINEUP
+   Metal-enclosed 480 V main distribution lineup, 4000 A main bus,
+   65 kA interrupting rating, 2500 kW real load capacity, drawout
+   breakers in all sizes, silver-plated copper bus bars, enclosure
+   depth within 72 in.
+
+2. METERING
+   Power meters: PowerSight PM-700 or approved equal, offered as
+   equivalent to the specified PM-900, installed in every meter
+   position of the lineup.
+
+3. FACTORY TESTING
+   Factory acceptance testing is included and may be witnessed.
+   Test records are part of the documentation package.
+
+4. SPARE PARTS
+   A recommended spare parts package is included: one contact
+   block set, one meter unit, two bus joints and assorted
+   indicators.
+
+5. CONSTRUCTION
+   Drawout breakers, silver-plated copper bus bars and infrared
+   inspection windows on rear covers as per the specification.
+
+---PAGE---
+ENERCORE SWITCHGEAR CO.
+SERVICES STATEMENT
+Project Alpha - 480 V Switchgear
+
+1. TRAINING
+   Two days of operator and maintenance training are included at
+   the EnerCore training centre.
+
+2. DOCUMENTATION
+   Shop drawings, bill of material, O&M manuals and as-builts are
+   included in the documentation package.
+
+3. SITE ACCEPTANCE TESTING
+   Site acceptance testing support is not included; SAT shall be
+   arranged by the Owner's testing agency, and EnerCore will make
+   its factory records available to that agency.
+
+4. CERTIFICATIONS
+   UL 1558 listing and the seismic qualification certificate for
+   the assembled lineup are included.
+
+---PAGE---
+ENERCORE SWITCHGEAR CO.
+GENERAL TERMS
+Project Alpha - 480 V Switchgear
+
+1. DELIVERY
+   Delivery DDP to site. Estimated lead time 22 weeks from a
+   release to order.
+
+2. PAYMENT
+   Net 30 from invoice. Milestone billing available: 20% on
+   order, 40% on FAT, 25% on shipment, 15% on acceptance.
+
+3. VALIDITY
+   The quoted price is valid for sixty (60) days.
+
+4. GUARANTEE
+   Guarantee period: 18 months from acceptance at the site,
+   covering defects in material and workmanship.
+
+5. LAW
+   New York law applies; arbitration in New York County.

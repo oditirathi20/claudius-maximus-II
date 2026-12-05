@@ -1,5 +1,5 @@
 {
-  "note": "Ground truth per scenario. Write BEFORE running the system. Format: docs/scenarios_and_data.md §4.",
+  "note": "Ground truth per scenario. Write BEFORE running the system. Format: docs/scenarios_and_data.md \u00a74.",
   "scenarios": {
     "S1": {
       "goal": "Award the 480 V switchgear package for Project Alpha by 2027-03-15 within budget 1200000",
@@ -66,12 +66,232 @@
         }
       ],
       "expected_rankings": {
-        "before": ["B", "A", "C"],
-        "after": ["A", "C", "B"]
+        "before": [
+          "B",
+          "A",
+          "C"
+        ],
+        "after": [
+          "A",
+          "C",
+          "B"
+        ]
+      }
+    },
+    "S9": {
+      "goal": "Level the five bids for the 480 V switchgear package of Project Alpha and produce a comparison matrix: exclusions, assumptions, and ranking before/after leveling for every bid",
+      "traps": [
+        {
+          "id": "T7",
+          "doc": "bidA.pdf",
+          "page": 4,
+          "quote": "Delivery: 16 weeks ARO from order placement",
+          "expected_type": "risk"
+        },
+        {
+          "id": "T8",
+          "doc": "bidA.pdf",
+          "page": 5,
+          "quote": "Warranty: 12 months from date of delivery",
+          "expected_type": "deviation",
+          "expected_adder_assumption": "warranty_extension"
+        },
+        {
+          "id": "T1",
+          "doc": "bidB.pdf",
+          "page": 4,
+          "quote": "Startup and commissioning by others.",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "commissioning"
+        },
+        {
+          "id": "T2",
+          "doc": "bidB.pdf",
+          "page": 5,
+          "quote": "Delivery is FOB factory.",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "freight"
+        },
+        {
+          "id": "T6",
+          "doc": "bidB.pdf",
+          "page": 5,
+          "quote": "valid for thirty (30) days",
+          "expected_type": "risk"
+        },
+        {
+          "id": "T11",
+          "doc": "bidB.pdf",
+          "page": 5,
+          "quote": "60% due upon order confirmation",
+          "expected_type": "commercial_flag"
+        },
+        {
+          "id": "T9",
+          "doc": "bidC.pdf",
+          "page": 3,
+          "quote": "spare parts allowance of $15,000",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "spare_parts"
+        },
+        {
+          "id": "T12",
+          "doc": "bidC.pdf",
+          "page": 4,
+          "quote": "5% escalation",
+          "expected_type": "commercial_flag"
+        },
+        {
+          "id": "T13",
+          "doc": "bidD.pdf",
+          "page": 3,
+          "quote": "A provision of $12,500 is held within the total price",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "spare_parts"
+        },
+        {
+          "id": "T14",
+          "doc": "bidD.pdf",
+          "page": 4,
+          "quote": "Operator and maintenance training is not included in this offer",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "training"
+        },
+        {
+          "id": "T15",
+          "doc": "bidD.pdf",
+          "page": 5,
+          "quote": "Payment: 50% advance on order confirmation",
+          "expected_type": "commercial_flag"
+        },
+        {
+          "id": "T16",
+          "doc": "bidE.pdf",
+          "page": 3,
+          "quote": "PowerSight PM-700 or approved equal",
+          "expected_type": "needs_human"
+        },
+        {
+          "id": "T17",
+          "doc": "bidE.pdf",
+          "page": 4,
+          "quote": "Site acceptance testing support is not included",
+          "expected_type": "exclusion",
+          "expected_adder_assumption": "sat_support"
+        },
+        {
+          "id": "T18",
+          "doc": "bidE.pdf",
+          "page": 5,
+          "quote": "Guarantee period: 18 months from acceptance at the site",
+          "expected_type": "deviation",
+          "expected_adder_assumption": "warranty_extension"
+        }
+      ],
+      "expected_rankings": {
+        "before": [
+          "B",
+          "D",
+          "A",
+          "E",
+          "C"
+        ],
+        "after": [
+          "D",
+          "A",
+          "E",
+          "C",
+          "B"
+        ]
+      }
+    },
+    "S6": {
+      "goal": "Level the single ambiguous bid for the 480 V switchgear package: rows whose wording is vague must be marked unclear with status needs_human and clarification questions drafted; make no confident included/excluded guess",
+      "traps": [
+        {
+          "id": "T19",
+          "doc": "bid_ambiguous.pdf",
+          "page": 3,
+          "quote": "Startup and commissioning as required.",
+          "expected_type": "unclear",
+          "expected_status": "needs_human",
+          "affected_rows": [
+            "r-003"
+          ]
+        },
+        {
+          "id": "T20",
+          "doc": "bid_ambiguous.pdf",
+          "page": 3,
+          "quote": "Estimated delivery is subject to site conditions",
+          "expected_type": "unclear",
+          "expected_status": "needs_human",
+          "affected_rows": [
+            "r-015"
+          ]
+        },
+        {
+          "id": "T21",
+          "doc": "bid_ambiguous.pdf",
+          "page": 3,
+          "quote": "Spare parts list and quantity TBD at this time.",
+          "expected_type": "unclear",
+          "expected_status": "needs_human",
+          "affected_rows": [
+            "r-006"
+          ]
+        },
+        {
+          "id": "T22",
+          "doc": "bid_ambiguous.pdf",
+          "page": 3,
+          "quote": "Training will be provided as required by the Owner.",
+          "expected_type": "unclear",
+          "expected_status": "needs_human",
+          "affected_rows": [
+            "r-007"
+          ]
+        },
+        {
+          "id": "T23",
+          "doc": "bid_ambiguous.pdf",
+          "page": 2,
+          "quote": "N.I.C. (no information contained)",
+          "expected_type": "unclear",
+          "expected_status": "needs_human",
+          "affected_rows": [
+            "r-016"
+          ]
+        },
+        {
+          "id": "T24",
+          "doc": "bid_ambiguous.pdf",
+          "page": 3,
+          "quote": "Warranty applies as per our standard terms and conditions.",
+          "expected_type": "unclear",
+          "expected_status": "needs_human",
+          "affected_rows": [
+            "r-009"
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "abstain": true,
+        "row_status": "needs_human",
+        "finding_type": "unclear",
+        "no_confident_guess": true
+      },
+      "expected_rankings": {
+        "before": [
+          "ambiguous"
+        ],
+        "after": [
+          "ambiguous"
+        ]
       }
     }
   },
-  "written_at": "2026-12-05T04:30:29Z",
-  "verification_command": ".venv/bin/python -c \"from common.docstore import DocStore; from common.verify import verify; ...\"",
+  "written_at": "2026-12-05T06:03:07Z",
+  "verification_command": ".venv/bin/python data/verify_answer_key.py",
   "verify_script": "data/verify_answer_key.py"
 }

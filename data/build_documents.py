@@ -55,15 +55,26 @@ def build_pdf(source: Path, dest: Path) -> int:
     return len(pages)
 
 
-def main() -> None:
-    sources_dir = ROOT / "data" / "sources" / "project_alpha" / "bids"
-    dest_dir = ROOT / "data" / "project_alpha" / "bids"
+PROJECTS = ("project_alpha", "project_beta")
+
+
+def build_project(project: str) -> None:
+    sources_dir = ROOT / "data" / "sources" / project / "bids"
+    if not sources_dir.exists():
+        print(f"  {project}: no sources, skipping")
+        return
+    dest_dir = ROOT / "data" / project / "bids"
     dest_dir.mkdir(parents=True, exist_ok=True)
 
     for src in sorted(sources_dir.glob("*.txt")):
         dest = dest_dir / src.with_suffix(".pdf").name
         n = build_pdf(src, dest)
-        print(f"  {src.name} -> {dest.name} ({n} pages)")
+        print(f"  {project}: {src.name} -> {dest.name} ({n} pages)")
+
+
+def main() -> None:
+    for project in PROJECTS:
+        build_project(project)
 
 
 if __name__ == "__main__":
