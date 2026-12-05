@@ -25,29 +25,50 @@ from agents.watchdog.service import Watchdog
 from common.docstore import DocStore
 from common.schemas import Evidence
 from common.verify import verify
-from ui import award
+from ui import award, flow
 
 ROOT = Path(__file__).resolve().parents[1]
 _WRITE_LOCK = threading.Lock()  # one state-changing request at a time
 
 CSS = """
-:root{--bg:#f6f7f9;--card:#fff;--ink:#17202a;--dim:#5d6975;--line:#dfe3e8;--accent:#1f5fbf;
---bad:#b3261e;--warn:#8a5a00;--ok:#1b6e3c;--mark:#ffe58a}
-@media(prefers-color-scheme:dark){:root{--bg:#12161b;--card:#1b2128;--ink:#e6e9ed;--dim:#9aa5b1;
---line:#2d353f;--accent:#7fb0ff;--bad:#ff8a80;--warn:#f0c060;--ok:#7bd39a;--mark:#6b5300}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
-header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 24px;display:flex;gap:20px;align-items:baseline}
-header b{font-size:16px}a{color:var(--accent)}main{max-width:1180px;margin:0 auto;padding:20px 24px}
-section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px;overflow-x:auto}
-h2{font-size:15px;margin:0 0 10px}table{border-collapse:collapse;width:100%}
-th,td{text-align:left;vertical-align:top;padding:7px 10px;border-top:1px solid var(--line)}th{color:var(--dim);font-weight:600}
-blockquote{margin:0 0 4px;padding-left:8px;border-left:3px solid var(--line);white-space:pre-wrap}
-.tag{display:inline-block;border:1px solid currentColor;border-radius:99px;padding:0 8px;font-size:12px;white-space:nowrap}
+:root{color-scheme:light;--bg:#f4f6fa;--card:#fff;--ink:#16202e;--dim:#5b6778;--line:#dde3ec;--accent:#1d5bd6;
+--bad:#b3261e;--warn:#9a5b00;--ok:#177245;--mark:#ffe58a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header{background:#101b33;color:#fff;padding:14px 28px;display:flex;gap:22px;align-items:baseline;flex-wrap:wrap}
+header b{font-size:18px}header a{color:#bcd0ff;text-decoration:none}header .dim{color:#93a3c4;margin-left:auto;font-size:13px}
+a{color:var(--accent)}main{max-width:1040px;margin:0 auto;padding:24px}
+h1{font-size:30px;line-height:1.2;margin:18px 0 6px}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 8px}
+.lead{font-size:18px;color:#34415a;margin:0 0 20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px;overflow-x:auto;box-shadow:0 1px 2px #0000000a}
+.info{background:#eef4ff;border-color:#cbdcff}.decide{border:2px solid var(--accent)}.done{border:2px solid var(--ok)}.notice{border-color:var(--warn);background:#fff8e8}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-top:1px solid var(--line)}
+th{color:var(--dim);font-weight:600;font-size:13px}.num{text-align:right;white-space:nowrap}table.big td{font-size:17px;padding:14px 10px}
+blockquote{margin:4px 0;padding:6px 12px;border-left:4px solid #b9c6de;background:#f7f9fd;white-space:pre-wrap}
+.tag,.pill{display:inline-block;border-radius:99px;padding:2px 11px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag{border:1px solid currentColor}.pill.bad{background:#fdeceb;color:var(--bad)}.pill.warn{background:#fff2d8;color:var(--warn)}.pill.ok{background:#e4f5ec;color:var(--ok)}
 .bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}.dim{color:var(--dim)}
-form{display:inline-block;margin:0 8px 6px 0}input{max-width:100%}button,select,input{font:inherit;padding:5px 12px;border-radius:6px;
-border:1px solid var(--line);background:var(--card);color:var(--ink)}button{cursor:pointer;border-color:var(--accent);color:var(--accent)}
-pre{white-space:pre-wrap;margin:0;font:12px/1.5 ui-monospace,monospace}mark{background:var(--mark);color:inherit}
-.notice{border-color:var(--warn)}
+form{display:inline-block;margin:0 10px 8px 0}form.wide{display:flex;gap:10px;width:100%;flex-wrap:wrap}form.wide input{flex:1;min-width:260px}
+button,select,input,.cta{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid #bcc7da;background:#fff;color:var(--ink)}
+button{cursor:pointer;color:var(--accent);border-color:var(--accent)}
+.cta,button.cta{background:var(--accent);color:#fff;border-color:var(--accent);text-decoration:none;font-weight:600;display:inline-block}
+.next{text-align:right;margin:16px 0 4px}
+pre{white-space:pre-wrap;margin:6px 0;font:13px/1.5 ui-monospace,monospace}mark{background:var(--mark)}
+summary{cursor:pointer;color:var(--accent);margin-top:10px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}.step{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:#e7ebf3;color:var(--dim);text-decoration:none;font-size:14px}
+.step span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;font-size:12px;font-weight:700}
+.step.done{background:#e4f5ec;color:var(--ok)}.step.now{background:var(--accent);color:#fff}.step.now span{color:var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.phases{list-style:none;padding:0;margin:0}.phases li{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line);color:var(--dim)}
+.phases li:first-child{border:0}.phases li>span{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#e7ebf3;font-weight:700}
+.phases li.done{color:var(--ink)}.phases li.done>span{background:var(--ok);color:#fff}.phases li.now{color:var(--ink)}.phases small{display:block;color:var(--dim)}
+.spin{width:16px;height:16px;border:3px solid #b9c6de;border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.prices{display:flex;gap:34px;flex-wrap:wrap;margin-bottom:12px}.prices small{display:block;color:var(--dim)}.prices b{font-size:24px}
+.bar{position:relative;display:flex;height:16px;background:#eef1f7;border-radius:6px;margin:6px 0 16px}.bar i{background:#4a76c9;height:100%}
+.bar i.extra{background:#f0a830}.bar u{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--bad)}
+.legend{font-size:14px;color:var(--dim)}.legend i,.legend u{display:inline-block;width:14px;height:14px;vertical-align:-2px;background:#4a76c9;margin:0 4px 0 10px}
+.legend i.extra{background:#f0a830}.legend u{width:3px;background:var(--bad)}
+.check{border-top:1px solid var(--line);padding:12px 0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}.two small{color:var(--dim)}
+.flags li{margin-bottom:10px}
 """
 
 _TONE = {
@@ -100,7 +121,7 @@ def page(title: str, body: str, message: str = "", refresh: bool = False) -> str
         f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         f"<title>{e(title)} · Amber Award Desk</title><style>{CSS}</style>"
         + ('<meta http-equiv="refresh" content="4">' if refresh else "") +
-        '<header><b>Amber Award Desk</b><a href="/award">Award</a><a href="/">Delivery watch</a><a href="/compliance">Compliance</a>'
+        '<header><b>Amber Award Desk</b><a href="/">Guided demo</a><a href="/watch">Watchdog tool</a><a href="/compliance">Compliance tool</a>'
         '<span class="dim">Local demo. Emails go to a mock outbox only.</span></header>'
         f"<main>{note}{body}</main></html>"
     )
@@ -166,7 +187,7 @@ def watch_page(job_id: str, message: str = "") -> str:
     scenarios = project_files("events", (".json",))
     start = f'<form method="post" action="/scenario">{select("scenario", scenarios)} <button>Start new run</button></form>'
     if jobs:
-        links = " ".join(f"<b>{e(j)}</b>" if j == job_id else f'<a href="/?job={e(j)}">{e(j)}</a>' for j in jobs[:10])
+        links = " ".join(f"<b>{e(j)}</b>" if j == job_id else f'<a href="/watch?job={e(j)}">{e(j)}</a>' for j in jobs[:10])
         start += f'<p class="dim">Runs: {links}</p>'
     if not job_id:
         return page("Delivery watch", section("Start a scenario", start), message)
@@ -286,7 +307,7 @@ def do_scenario(form: dict) -> str:
     job_id = f"{stem}-{n}"
     dog.load_scenario(job_id, scenario)
     dog.advance_clock(job_id, 0)
-    return "/?" + urlencode({"job": job_id})
+    return "/watch?" + urlencode({"job": job_id})
 
 
 def do_advance(form: dict) -> str:
@@ -294,7 +315,7 @@ def do_advance(form: dict) -> str:
     if not 0 <= days <= 60:
         raise ValueError("days must be between 0 and 60")
     watchdog().advance_clock(form["job"], days)
-    return "/?" + urlencode({"job": form["job"]})
+    return "/watch?" + urlencode({"job": form["job"]})
 
 
 def do_decide(form: dict) -> str:
@@ -319,7 +340,7 @@ def do_decide(form: dict) -> str:
     dog.box.store.save_approval({**approval, "status": form["decision"], "decided_by": "ui user", "decided_at": now})
     dog.box.sync(approval["job_id"])
     dog.log.log("approval_decided", approval["job_id"], {"actor": "human", "approval_id": approval["approval_id"], "decision": form["decision"]})
-    return "/?" + urlencode({"job": form.get("job") or approval["job_id"]})
+    return "/watch?" + urlencode({"job": form.get("job") or approval["job_id"]})
 
 
 def do_check(form: dict) -> str:
@@ -333,16 +354,48 @@ def do_run(form: dict) -> str:
     goal = form.get("goal", "").strip()
     if not goal or goal.startswith("-"):
         raise ValueError("type a goal in plain English")
-    award.start("run", goal)
-    return "/award"
+    flow.start_run(goal)
+    return "/progress?next=/bids"
 
 
 def do_archive(form: dict) -> str:
     award.archive()
-    return "/award"
+    return "/"
 
 
-ACTIONS = {"/run": do_run, "/archive": do_archive, "/scenario": do_scenario, "/advance": do_advance, "/decide": do_decide, "/check": do_check}
+def do_answer(form: dict) -> str:
+    """The person's decision in the guided demo."""
+    do_decide(form)
+    after = "/track" if form["decision"] == "approved" else "/decide"
+    return "/progress?" + urlencode({"next": after})
+
+
+def _flow_job() -> str:
+    run = flow.Run()
+    if not run.job:
+        raise ValueError("start an analysis first")
+    return run.job["job_id"]
+
+
+def do_track_events(form: dict) -> str:
+    if form["scenario"] not in project_files("events", (".json",)):
+        raise ValueError("unknown scenario")
+    watchdog().load_scenario(_flow_job(), form["scenario"])
+    return "/track"
+
+
+def do_track_advance(form: dict) -> str:
+    do_advance({"job": _flow_job(), "days": form["days"]})
+    return "/track"
+
+
+def do_track_answer(form: dict) -> str:
+    do_decide(form)
+    return "/track"
+
+
+ACTIONS = {"/run": do_run, "/archive": do_archive, "/answer": do_answer, "/track-events": do_track_events,
+           "/track-advance": do_track_advance, "/track-answer": do_track_answer, "/scenario": do_scenario, "/advance": do_advance, "/decide": do_decide, "/check": do_check}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -370,12 +423,28 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
         try:
-            if url.path == "/":
+            error = query.get("error", "")
+            if url.path in ("/", "/award"):
+                html = page("Documents", flow.start_page(project_dir()), error)
+            elif url.path == "/progress":
+                target = query.get("next", "")
+                target = target if target in ("/bids", "/decide", "/track") else ""
+                body, redirect, refresh = flow.progress_page(target)
+                if redirect:
+                    return self._send(303, location=redirect)
+                html = page("Reading", body, error, refresh)
+            elif url.path == "/bids":
+                html = page("Compare bids", flow.bids_page(project_dir()), error)
+            elif url.path == "/specs":
+                html = page("Check specs", flow.specs_page(project_dir()), error)
+            elif url.path == "/decide":
+                html = page("Decide", flow.decide_page(project_dir()), error)
+            elif url.path == "/track":
                 with _WRITE_LOCK:
-                    html = watch_page(query.get("job", ""), query.get("error", ""))
-            elif url.path == "/award":
+                    html = page("Track delivery", flow.track_page(project_dir(), watchdog()), error)
+            elif url.path == "/watch":
                 with _WRITE_LOCK:
-                    html = page("Award", award.body(sys.modules[__name__]), query.get("error", ""), award.running())
+                    html = watch_page(query.get("job", ""), error)
             elif url.path == "/compliance":
                 html = compliance_page(query.get("report", ""), query.get("error", ""))
             elif url.path == "/page":
@@ -398,7 +467,8 @@ class Handler(BaseHTTPRequestHandler):
             with _WRITE_LOCK:
                 target = action(form)
         except Exception as exc:
-            back = {"/check": "/compliance", "/run": "/award", "/archive": "/award"}.get(self.path, "/")
+            back = {"/check": "/compliance", "/run": "/", "/archive": "/", "/answer": "/decide", "/scenario": "/watch",
+                    "/advance": "/watch", "/decide": "/watch"}.get(self.path, "/track" if self.path.startswith("/track") else "/")
             target = f"{back}?" + urlencode({"error": f"{type(exc).__name__}: {exc}"})
         self._send(303, location=target)
 

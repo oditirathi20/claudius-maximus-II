@@ -183,8 +183,21 @@ class Store:
 
     # ---------------------------------------------------------------- jobs
 
+    @staticmethod
+    def _flat_job(data: dict) -> dict:
+        """Merge a stored row's `params_json` back into one flat job dict, so a
+        row can be saved again without burying budget and need-by inside it."""
+        params = data.get("params_json")
+        if params is None:
+            return data
+        if isinstance(params, str):
+            params = json.loads(params)
+        rest = {k: v for k, v in data.items() if k != "params_json"}
+        return {**Store._flat_job(dict(params)), **rest}
+
     def save_job(self, job: Any) -> None:
         data = job.model_dump() if hasattr(job, "model_dump") else dict(job)
+        data = self._flat_job(data)
         self._conn.execute(
             "INSERT INTO jobs (job_id, goal_text, status, params_json, created_at) "
             "VALUES (?,?,?,?,?) "
@@ -209,13 +222,15 @@ class Store:
             return None
         d = dict(row)
         d["params_json"] = _load(d["params_json"])
+        for key, value in (d["params_json"] or {}).items():
+            d.setdefault(key, value)
         return d
 
     # --------------------------------------------------------------- steps
     def get_jobs(self) -> list[dict]:
         """Get all jobs from database."""
         rows = self._conn.execute("SELECT * FROM jobs").fetchall()
-        return [{"job_id": r[0], "goal_text": r[1], "status": r[2], "params_json": r[3], "created_at": r[4]} for r in rows]
+        return [{**(self.get_job(r["job_id"]) or {}), "params_json": r["params_json"]} for r in rows]
 
     def save_step(self, step: Any, *, allow_reset: bool = False) -> None:
         """Persist a step.

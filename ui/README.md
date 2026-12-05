@@ -1,7 +1,8 @@
 # ui
 
-Local web page for the delivery watch (risks, evidence, mock outbox, approvals,
-timeline) and compliance reports (verdicts with both quotes, page highlight).
+Local web page. The home page is a six-step guided demo: documents, reading, compare bids,
+check specs, decide, track delivery. The single-purpose watchdog and compliance tools remain
+at /watch and /compliance.
 
 Run from the repo folder, then open http://127.0.0.1:8765
 

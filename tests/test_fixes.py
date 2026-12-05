@@ -36,3 +36,14 @@ def test_budget_conflict_once_per_bid() -> None:
     assert sum("budget" in f.summary for f in first) == 1
     assert len(crosscheck(first, budget=1000)) == len(first)
     assert len(crosscheck([bid], budget=2000)) == 1
+
+
+def test_job_settings_survive_resaving_the_row(tmp_path) -> None:
+    db = Store(str(tmp_path / "j.db"))
+    db.save_job(Job(job_id="job-1", goal_text="g", project="alpha", need_by="2027-03-15", budget={"amount": 5}))
+    for status in ("running", "waiting_human", "done"):
+        db.save_job({**db.get_job("job-1"), "status": status})
+    row = db.get_job("job-1")
+    assert row["status"] == "done" and row["need_by"] == "2027-03-15"
+    assert row["params_json"]["budget"]["amount"] == 5 and "params_json" not in row["params_json"]
+    db.close()

@@ -35,7 +35,7 @@ def post(url, headers=None, **form):
 
 
 def test_run_a_scenario_and_approve(base) -> None:
-    assert "Start a scenario" in get(base + "/")
+    assert "Start a scenario" in get(base + "/watch")
     html = post(base + "/scenario", scenario="events/s10_slip_chain.json")
     job = "s10-slip-chain-1"
     html = post(base + "/advance", job=job, days="2")
@@ -84,17 +84,29 @@ def test_stale_approval_is_marked(base) -> None:
     assert html.count("risk no longer applies today") == 1
 
 
-def test_award_page_shows_comparison_and_findings(base, tmp_path, monkeypatch) -> None:
+def test_guided_screens_without_a_run(base) -> None:
+    home = get(base + "/")
+    assert "Where the data goes" in home and "Start analysis" in home and "Bolt &amp; Co" in home
+    for path in ("/bids", "/specs", "/decide"):
+        assert "nothing to show yet" in get(base + path)
+    assert "starts after you confirm" in get(base + "/track")
+
+
+def test_guided_screens_explain_a_run(base, tmp_path) -> None:
     from common.schemas import Finding, Job, Step
     from common.store import Store
 
     db = Store(str(tmp_path / "ui.db"))
-    db.save_job(Job(job_id="job-a", goal_text="g", status="done"))
+    db.save_job(Job(job_id="job-a", goal_text="g", status="waiting_human", need_by="2027-03-15"))
     db.save_step(Step(step_id="step-2-bid-leveler", job_id="job-a", name="Bid Leveler"))
     db.save_step_output(step_id="step-2-bid-leveler", output={
-        "ranking_before": ["bidB"], "ranking_after": ["bidB"],
-        "repriced": [{"bid": "bidB", "quoted": 10.0, "leveled_total": 12.0, "adders": [{"assumption": "a", "amount": 2.0}]}]})
+        "ranking_before": ["bidB"], "ranking_after": ["bidB"], "checklist": [{"row_id": "r-1", "label": "Training"}],
+        "repriced": [{"bid": "bidB", "quoted": 1000.0, "leveled_total": 1200.0,
+                      "adders": [{"row_id": "r-1", "assumption": "Training (excluded)", "amount": 200.0}]}]})
     db.save_finding("job-a", Finding(finding_id="f1", type="conflict", summary="over <budget>", status="verified", confidence=1))
+    db.save_approval({"approval_id": "ap-1", "job_id": "job-a", "kind": "decision", "payload": {}, "status": "pending"})
     db.close()
-    html = get(base + "/award")
-    assert "Bid comparison" in html and "over &lt;budget&gt;" in html
+    bids = get(base + "/bids")
+    assert "Fair comparison price" in bids and "$1,200" in bids and "left out" in bids
+    decide = get(base + "/decide")
+    assert "does not award, order or email anyone" in decide and "over &lt;budget&gt;" in decide
