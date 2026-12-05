@@ -136,7 +136,7 @@ def level_bids(
         price = terms.price.value
         if not isinstance(price, (int, float)):
             raise ValueError(f"{doc_id}: no total price could be read; a person must enter it")
-        _apply_terms(store, doc_id, bid_map, terms, warranty)
+        _apply_terms(store, doc_id, bid_map, terms, warranty, rows)
         state.save_map(bid_map)
         maps[bid_id] = bid_map
         repriced.append(_price(bid_id, float(price), bid_map, rows, rules))
@@ -173,28 +173,30 @@ def level_bids(
     return {"job_id": job_id, **result.model_dump(mode="json")}
 
 
-def _apply_terms(store: DocStore, doc_id: str, bid_map, terms, spec_warranty: float | None) -> None:
+def _apply_terms(store: DocStore, doc_id: str, bid_map, terms, spec_warranty: float | None, rows: dict) -> None:
     """Where code can read a commercial term, it overrides the model's row."""
 
-    def put(row_id: str, field, status: str, why: str) -> None:
+    def put(word: str, field, status: str, why: str) -> None:
+        # Rows are found by their label, so every equipment type's list works.
+        row_id = next((k for k, r in rows.items() if r.source == "baseline" and word in r.label.lower()), None)
         if row_id not in bid_map.rows or not field.quote or field.page is None:
             return
         if mapper.verify(Evidence(doc_id=doc_id, page=field.page, quote=field.quote), store).verified:
             bid_map.rows[row_id] = mapper.from_terms(doc_id, status, field.page, field.quote, why)
 
     if terms.freight.value in ("delivered", "excluded"):
-        put("r-001", terms.freight, "included" if terms.freight.value == "delivered" else "excluded", "from the delivery term")
+        put("freight", terms.freight, "included" if terms.freight.value == "delivered" else "excluded", "from the delivery term")
     if terms.taxes.value and any(t.amount for t in terms.taxes.value):
-        put("r-010", terms.taxes, "included", "tax is itemised in the quoted total")
-    for row_id, field in (("r-011", terms.validity_date), ("r-012", terms.payment_milestones), ("r-015", terms.lead_time_days)):
+        put("tax", terms.taxes, "included", "tax is itemised in the quoted total")
+    for word, field in (("validity", terms.validity_date), ("payment", terms.payment_milestones), ("lead time", terms.lead_time_days)):
         if field.value:
-            put(row_id, field, "included", "the term is stated")
+            put(word, field, "included", "the term is stated")
     if terms.escalation.value:
-        put("r-013", terms.escalation, "excluded", "the price is not firm: an escalation clause applies")
+        put("escalation", terms.escalation, "excluded", "the price is not firm: an escalation clause applies")
     months = terms.warranty_months.value
     if spec_warranty and months and months < spec_warranty:
         # A shorter warranty is not the warranty that was asked for.
-        put("r-009", terms.warranty_months, "excluded", f"{months} months offered, spec asks {spec_warranty:g}")
+        put("warranty", terms.warranty_months, "excluded", f"{months} months offered, spec asks {spec_warranty:g}")
 
 
 def _questions(bid_map, rows: dict) -> list[str]:

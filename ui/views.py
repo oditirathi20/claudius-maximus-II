@@ -142,9 +142,9 @@ class Run:
             reqs = {q["req_id"]: q["text"] for q in report["requirements"]}
             out += [f"{reqs[r['req_id']]} ({'not shown' if r['verdict'] == 'missing' else 'not met'})"
                     for r in report["results"] if r["verdict"] in ("deviates", "missing")]
-        labels = {r["row_id"]: r["label"] for r in self.bids.get("checklist", [])}
+        labels = {r["row_id"]: r["label"] for r in self.bids.get("checklist", []) if r.get("source") != "spec"}
         row = next((r for r in self.bids.get("repriced", []) if r["bid"] == bid), {})
-        out += [f"{labels.get(k, k)} is excluded from the offer" for k in row.get("excluded_rows", []) if k.startswith("r-")]
+        out += [f"{labels.get(k, k)} is excluded from the offer" for k in row.get("excluded_rows", []) if k in labels]
         return out
 
 
@@ -349,8 +349,8 @@ def _matrix(ws: Workspace, run: Run, bids: list[str]) -> str:
         return f"<tr{differs}><th>{e(row['label'])}</th>{''.join(cells)}</tr>"
 
     head = "<tr><th>Scope item</th>" + "".join(f"<th>{e(ws.vendor(b))}</th>" for b in bids) + "</tr>"
-    base = [r for r in run.bids["checklist"] if r["row_id"].startswith("r-")]
-    spec = [r for r in run.bids["checklist"] if not r["row_id"].startswith("r-")]
+    base = [r for r in run.bids["checklist"] if r.get("source") != "spec"]
+    spec = [r for r in run.bids["checklist"] if r.get("source") == "spec"]
     extra = f"<details><summary>{len(spec)} more rows taken from your specification</summary><table class='matrix'>{head}{''.join(map(line, spec))}</table></details>" if spec else ""
     return card("What each vendor includes (highlighted rows are where they differ)", f"<table class='matrix'>{head}{''.join(map(line, base))}</table>{extra}")
 
