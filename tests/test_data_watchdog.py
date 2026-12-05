@@ -42,7 +42,7 @@ def test_s3_silent_vendor_events():
 
 def test_s10_crash_resume_events():
     """test_s10_crash_resume_events loads the S10 event data."""
-    with (ROOT / "data/project_alpha/events/s10_crash_resume.json").open() as f:
+    with (ROOT / "tests/fixtures/conductor_watch/events/s10_crash_resume.json").open() as f:
         data = json.load(f)
     assert "scenario" in data
     assert "events" in data

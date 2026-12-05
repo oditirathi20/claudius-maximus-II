@@ -139,7 +139,11 @@ def approvals_section(dog: Watchdog, job_id: str) -> str:
     for (approval_id,) in ids.fetchall():
         a = dog.box.store.get_approval(approval_id)
         p = a["payload"] if isinstance(a["payload"], dict) else {"body": a["payload"]}
-        detail = p.get("body") or "\n".join(f"{k}: {v}" for k, v in p.items())
+        if a["kind"] != "watchdog_message":
+            # A Conductor request: say what it is and why, not its field names.
+            p = {**p, "subject": p.get("what") or a["kind"]}
+            p["body"] = (chr(10) * 2).join(str(x) for x in (p.get("why"), p.get("draft_body")) if x)
+        detail = p.get("body") or chr(10).join(f"{k}: {v}" for k, v in p.items())
         what = f"<b>{e(p.get('subject', a['kind']))}</b><br><span class=\"dim\">job {e(a['job_id'])}"
         what += f" · to {e(p['to'])}</span>" if "to" in p else "</span>"
         if a["kind"] == "watchdog_message":

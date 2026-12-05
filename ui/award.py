@@ -5,6 +5,7 @@ so a decision made here continues the job without a manual resume.
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -110,8 +111,10 @@ def body(ui) -> str:
             ui.table(["Bid", "Rank as quoted", "Quoted", "Assumed adders", "Leveled", "Rank leveled"], rows, ""),
         ))
 
-    findings = [f["json"] if isinstance(f.get("json"), dict) else f for f in store.get_findings_by_job(job_id)]
-    findings = [f if isinstance(f, dict) else __import__("json").loads(f) for f in findings]
+    findings = []
+    for row in store.get_findings_by_job(job_id):
+        data = row["json"]
+        findings.append(json.loads(data) if isinstance(data, str) else data)
     for title, wanted in (
         ("Conflicts for you to settle", lambda f: f["type"] == "conflict"),
         ("Bid red flags", lambda f: f.get("specialist") == "bid_leveler" and f["type"] != "conflict" and f.get("rank") is None),

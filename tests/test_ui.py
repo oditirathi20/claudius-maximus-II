@@ -82,3 +82,19 @@ def test_stale_approval_is_marked(base) -> None:
     assert "no longer applies" not in html
     html = post(base + "/advance", job=job, days="1")  # the vendor replies
     assert html.count("risk no longer applies today") == 1
+
+
+def test_award_page_shows_comparison_and_findings(base, tmp_path, monkeypatch) -> None:
+    from common.schemas import Finding, Job, Step
+    from common.store import Store
+
+    db = Store(str(tmp_path / "ui.db"))
+    db.save_job(Job(job_id="job-a", goal_text="g", status="done"))
+    db.save_step(Step(step_id="step-2-bid-leveler", job_id="job-a", name="Bid Leveler"))
+    db.save_step_output(step_id="step-2-bid-leveler", output={
+        "ranking_before": ["bidB"], "ranking_after": ["bidB"],
+        "repriced": [{"bid": "bidB", "quoted": 10.0, "leveled_total": 12.0, "adders": [{"assumption": "a", "amount": 2.0}]}]})
+    db.save_finding("job-a", Finding(finding_id="f1", type="conflict", summary="over <budget>", status="verified", confidence=1))
+    db.close()
+    html = get(base + "/award")
+    assert "Bid comparison" in html and "over &lt;budget&gt;" in html
