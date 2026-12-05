@@ -96,7 +96,7 @@ def crosscheck(
     Only `verified` findings participate. The `need_by` date (ISO) enables the
     lead-time rule; without it that rule is skipped (it cannot be evaluated).
     """
-    verified = [f for f in findings if f.status == "verified"]
+    verified = [f for f in findings if f.status == "verified" and f.type != "conflict"]
     new_findings: list[Finding] = []
     existing_ids = {f.finding_id for f in findings}
 
@@ -151,7 +151,7 @@ def crosscheck(
     if budget:
         for finding in findings:
             total = finding.impact.cost_delta if finding.impact else None
-            if finding.rank is None or total is None or total <= budget:
+            if finding.type == "conflict" or finding.rank is None or total is None or total <= budget:
                 continue
             add(
                 _conflict(

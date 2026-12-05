@@ -189,7 +189,9 @@ def decide(deps: Deps, req: dict, m: RawMatch | None, doc_id: str) -> dict:
     quote = normalize(evidence.quote)
 
     # A substitute is always a human decision, even when the spec says "or equal".
-    if m.substitution or _SUBSTITUTE.search(quote):
+    # A different material where the spec allows no equal is simply a deviation.
+    allows_equal = _SUBSTITUTE.search(normalize(req["spec_evidence"]["quote"]) + " " + normalize(req["text"]))
+    if _SUBSTITUTE.search(quote) or (m.substitution and (allows_equal or m.judgment != "deviates")):
         confidence, _ = combine(m.confidence, verified=True)
         return finish("unclear", f"substitution offered; needs engineer approval. {m.explanation}".strip(), confidence, "needs_human")
 

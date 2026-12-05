@@ -25,6 +25,7 @@ from agents.watchdog.service import Watchdog
 from common.docstore import DocStore
 from common.schemas import Evidence
 from common.verify import verify
+from ui import award
 
 ROOT = Path(__file__).resolve().parents[1]
 _WRITE_LOCK = threading.Lock()  # one state-changing request at a time
@@ -43,7 +44,7 @@ th,td{text-align:left;vertical-align:top;padding:7px 10px;border-top:1px solid v
 blockquote{margin:0 0 4px;padding-left:8px;border-left:3px solid var(--line);white-space:pre-wrap}
 .tag{display:inline-block;border:1px solid currentColor;border-radius:99px;padding:0 8px;font-size:12px;white-space:nowrap}
 .bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}.dim{color:var(--dim)}
-form{display:inline-block;margin:0 8px 6px 0}button,select{font:inherit;padding:5px 12px;border-radius:6px;
+form{display:inline-block;margin:0 8px 6px 0}input{max-width:100%}button,select,input{font:inherit;padding:5px 12px;border-radius:6px;
 border:1px solid var(--line);background:var(--card);color:var(--ink)}button{cursor:pointer;border-color:var(--accent);color:var(--accent)}
 pre{white-space:pre-wrap;margin:0;font:12px/1.5 ui-monospace,monospace}mark{background:var(--mark);color:inherit}
 .notice{border-color:var(--warn)}
@@ -93,12 +94,13 @@ def select(name: str, options: list[str]) -> str:
     return f'<select name="{e(name)}">' + "".join(f"<option>{e(o)}</option>" for o in options) + "</select>"
 
 
-def page(title: str, body: str, message: str = "") -> str:
+def page(title: str, body: str, message: str = "", refresh: bool = False) -> str:
     note = section("Notice", e(message), "notice") if message else ""
     return (
         f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         f"<title>{e(title)} · Amber Award Desk</title><style>{CSS}</style>"
-        '<header><b>Amber Award Desk</b><a href="/">Delivery watch</a><a href="/compliance">Compliance</a>'
+        + ('<meta http-equiv="refresh" content="4">' if refresh else "") +
+        '<header><b>Amber Award Desk</b><a href="/award">Award</a><a href="/">Delivery watch</a><a href="/compliance">Compliance</a>'
         '<span class="dim">Local demo. Emails go to a mock outbox only.</span></header>'
         f"<main>{note}{body}</main></html>"
     )
@@ -296,6 +298,15 @@ def do_decide(form: dict) -> str:
         raise ValueError("unknown decision")
     dog = watchdog()
     approval = dog.box.store.get_approval(form["approval_id"])
+    if approval and approval["kind"] != "watchdog_message":
+        # The Conductor records the decision and carries the job on.
+        if approval["status"] != "pending":
+            raise ValueError(f"already {approval['status']}")
+        if form["decision"] == "approved":
+            award.start("approve", approval["approval_id"])
+        else:
+            award.start("reject", approval["approval_id"], "--reason", form.get("reason") or "rejected in the web page")
+        return "/award"
     if approval is None:
         raise KeyError("no such approval")
     if approval["status"] != "pending":
@@ -314,7 +325,20 @@ def do_check(form: dict) -> str:
     return "/compliance?" + urlencode({"report": envelope.result["report_id"]})
 
 
-ACTIONS = {"/scenario": do_scenario, "/advance": do_advance, "/decide": do_decide, "/check": do_check}
+def do_run(form: dict) -> str:
+    goal = form.get("goal", "").strip()
+    if not goal or goal.startswith("-"):
+        raise ValueError("type a goal in plain English")
+    award.start("run", goal)
+    return "/award"
+
+
+def do_archive(form: dict) -> str:
+    award.archive()
+    return "/award"
+
+
+ACTIONS = {"/run": do_run, "/archive": do_archive, "/scenario": do_scenario, "/advance": do_advance, "/decide": do_decide, "/check": do_check}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -345,6 +369,9 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/":
                 with _WRITE_LOCK:
                     html = watch_page(query.get("job", ""), query.get("error", ""))
+            elif url.path == "/award":
+                with _WRITE_LOCK:
+                    html = page("Award", award.body(sys.modules[__name__]), query.get("error", ""), award.running())
             elif url.path == "/compliance":
                 html = compliance_page(query.get("report", ""), query.get("error", ""))
             elif url.path == "/page":
@@ -367,7 +394,7 @@ class Handler(BaseHTTPRequestHandler):
             with _WRITE_LOCK:
                 target = action(form)
         except Exception as exc:
-            back = "/compliance" if self.path == "/check" else "/"
+            back = {"/check": "/compliance", "/run": "/award", "/archive": "/award"}.get(self.path, "/")
             target = f"{back}?" + urlencode({"error": f"{type(exc).__name__}: {exc}"})
         self._send(303, location=target)
 
