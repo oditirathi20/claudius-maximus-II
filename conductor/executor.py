@@ -685,6 +685,7 @@ class Executor:
             "checklist": payload.get("checklist", []),
             "bid_ids": ranking,
             "repriced": repriced,
+            "matrix": payload.get("matrix", {}),
             "ranking_before": payload.get("ranking_before", []),
             "ranking_after": ranking,
             "recommendation": advice,
@@ -760,6 +761,10 @@ class Executor:
     def _run_watchdog(self, step: Step) -> dict:
         """Hand over to the Delay Watchdog: load the schedule and run today's checks."""
         args = self._build_args(step, "load_schedule")
+        job = self._get_job()
+        if not (Path(self._project_dir(job)) / "po_schedule" / "pos.csv").is_file():
+            self._log_event(step, "conductor", "tracking_skipped", reason="no purchase order yet")
+            return {"findings": [], "risks": [], "skipped": "no purchase order yet"}
         calls = [("load_schedule", args), ("advance_clock", {"job_id": self.job_id, "days": 0})]
         reply: dict = {}
         for tool, arguments in calls:

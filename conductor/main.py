@@ -73,7 +73,7 @@ class ConductorCLI:
 
     def _configure_project(self, job: Job | None, project_dir: str | None = None) -> str:
         """Resolve and propagate the project folder to executor + servers."""
-        resolved = project_dir or self.project_dir
+        resolved = project_dir or self.project_dir or os.environ.get("KAYA_PROJECT_DIR")
         if not resolved and job is not None:
             resolved = os.path.join("data", f"project_{job.project or 'alpha'}")
         if resolved:
