@@ -153,6 +153,21 @@ class Workspace:
             self.save(vendors=names)
         return target
 
+    def price_of(self, bid: str) -> float | None:
+        """The bid's total price as the code reads it, or None."""
+        from agents.bid_leveler.commercial import extract_commercial
+
+        try:
+            store = DocStore(str(self.project))
+            doc = store.ingest(str(next(p for p in self.files("bids") if p.stem == bid)))
+            value = extract_commercial(doc, store, date.today()).price.value
+            return float(value) if isinstance(value, (int, float)) else None
+        except Exception:
+            return None
+
+    def unpriced_bids(self) -> list[str]:
+        return [b for b in self.bids() if self.price_of(b) is None]
+
     def remove_document(self, name: str) -> None:
         path = self.find(name)
         if path.parent.name == "bids":
@@ -215,6 +230,9 @@ class Workspace:
             raise ValueError("add a specification first (left side)")
         if not self.bids():
             raise ValueError("add at least one bid first (left side)")
+        left_out = self.unpriced_bids()
+        if len(left_out) == len(self.bids()):
+            raise ValueError("None of your bids has a readable total price, so there is nothing to compare. A bid needs a line such as 'TOTAL: 1,234,567' or a price table.")
         current = Path(self.db)
         if current.exists():
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
@@ -224,6 +242,45 @@ class Workspace:
 
     def store(self) -> Store | None:
         return Store(self.db) if Path(self.db).exists() else None
+
+
+# ------------------------------------------------------------ friendly errors
+
+_FRIENDLY = [
+    (r"OPENAI_API_KEY|AuthenticationError|Incorrect API key|invalid_api_key|status.?code.?401",
+     "The OpenAI key is missing or not accepted. Put a valid OPENAI_API_KEY in the .env file, then restart the page."),
+    (r"insufficient_quota|exceeded your current quota|RateLimit|status.?code.?429",
+     "OpenAI refused the request (quota or rate limit). Check your OpenAI billing, wait a minute, then run again."),
+    (r"timed? ?out|timeout|ConnectionError|Connection error|getaddrinfo",
+     "The model could not be reached (slow or no internet). Check your connection and run again."),
+    (r"total price|readable total price",
+     "At least one bid has no readable total price. A bid needs a line such as 'TOTAL: 1,234,567' or a price table."),
+    (r"no verifiable requirements",
+     "The specification has no requirements the system could read. It looks for sentences such as 'The equipment shall be rated 4000 A.'"),
+    (r"no readable text|scanned",
+     "A document has no readable text (it may be a scanned image). Upload a text-based PDF instead."),
+    (r"document not found|No such file|FileNotFound",
+     "A document went missing from the project. Re-upload it on the left."),
+]
+
+
+def friendly(text: str) -> str:
+    """A plain-words reason for a technical failure. Never empty."""
+    import re as _re
+
+    for pattern, message in _FRIENDLY:
+        if _re.search(pattern, text, _re.IGNORECASE):
+            return message
+    return "Something went wrong while analysing these documents. Check that the specification and bids are readable text, then run again."
+
+
+def last_error_line(log: str) -> str:
+    """The most informative line of a failed command's output."""
+    import re as _re
+
+    lines = [x.strip() for x in log.splitlines() if x.strip()]
+    hits = [x for x in lines if _re.search(r"(Error|Exception|failed|why:)", x)]
+    return (hits or lines or ["no details recorded"])[-1][:300]
 
 
 # ---------------------------------------------------------------- projects

@@ -681,7 +681,20 @@ class Executor:
                     rank=rank,
                 ).model_dump()
             )
+        for item in payload.get("skipped", []):
+            findings.append(
+                Finding(
+                    finding_id=f"bl-skipped-{item['bid']}",
+                    type="info",
+                    summary=f"{item['bid']}: left out of the comparison. {item['reason']}",
+                    status="needs_human",
+                    confidence=1.0,
+                    specialist="bid_leveler",
+                    vendor=item["bid"],
+                ).model_dump()
+            )
         return {
+            "skipped": payload.get("skipped", []),
             "checklist": payload.get("checklist", []),
             "bid_ids": ranking,
             "repriced": repriced,
@@ -693,6 +706,20 @@ class Executor:
             "findings": findings,
             "needs_human": bool(advice.get("needs_human")),
         }
+
+    @staticmethod
+    def _unchecked(vendor: str, reason: str) -> dict:
+        """A finding for a data sheet that could not be checked (never a stopped job)."""
+        message = reason.split("\n")[0][:240]
+        return Finding(
+            finding_id=f"{vendor}-unchecked",
+            type="info",
+            summary=f"{vendor}: the data sheet could not be checked against the specification. {message}",
+            status="needs_human",
+            confidence=1.0,
+            specialist="compliance",
+            vendor=vendor,
+        ).model_dump()
 
     def _run_compliance(self, step: Step) -> dict:
         """Compliance pipeline over the leading one or two submittals."""
@@ -732,14 +759,17 @@ class Executor:
             try:
                 response = self._mcp_call(server, tool, args)
             except StructuredError as exc:
-                return {"findings": findings, "reports": reports, "error": str(exc)}
+                findings.append(self._unchecked(vendors.get(submittal) or Path(submittal).stem, str(exc)))
+                continue
             payload = self._unwrap(response) or {}
             if isinstance(response, dict) and response.get("error"):
-                return {"findings": findings, "reports": reports, "error": response["error"]}
+                findings.append(self._unchecked(vendors.get(submittal) or Path(submittal).stem, str(response["error"])))
+                continue
             if not isinstance(payload, dict):
                 continue
             if payload.get("error"):
-                return {"findings": findings, "reports": reports, "error": payload["error"]}
+                findings.append(self._unchecked(vendors.get(submittal) or Path(submittal).stem, str(payload["error"])))
+                continue
             reports.append(payload)
             vendor = vendors.get(submittal) or Path(submittal).stem
             for item in payload.get("findings", []) or []:
@@ -1321,7 +1351,11 @@ class Executor:
 
             if self._is_failure(result):
                 self._save_job_status("waiting_human")
-                self._escalate_failure(step, getattr(result, "summary", "step failed"))
+                detail = ""
+                evidence = getattr(result, "evidence", None) or []
+                if evidence:
+                    detail = ": " + str(getattr(evidence[0], "quote", ""))[:400]
+                self._escalate_failure(step, getattr(result, "summary", "step failed") + detail)
                 return
 
             # A specialist asking for review is carried to the approval gate; only

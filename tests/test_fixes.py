@@ -1,4 +1,6 @@
 """Regressions: resume after a kill, replanning keys, budget conflicts, vague wording."""
+import pytest
+
 from common.schemas import Finding, Impact, Job, Step
 from common.store import Store
 from conductor import planner
@@ -47,3 +49,25 @@ def test_job_settings_survive_resaving_the_row(tmp_path) -> None:
     assert row["status"] == "done" and row["need_by"] == "2027-03-15"
     assert row["params_json"]["budget"]["amount"] == 5 and "params_json" not in row["params_json"]
     db.close()
+
+
+def test_failures_are_explained_in_plain_words() -> None:
+    from ui import workspace
+
+    assert "OPENAI_API_KEY" in workspace.friendly("openai.AuthenticationError: Incorrect API key provided")
+    assert "billing" in workspace.friendly("Error code: 429 - insufficient_quota")
+    assert "total price" in workspace.friendly("ValueError: bidA.pdf: no total price could be read")
+    assert workspace.friendly("KeyError: 'weird'")  # never empty
+    assert workspace.last_error_line("ok\nTraceback\nValueError: boom\n") == "ValueError: boom"
+
+
+def test_junk_bid_upload_warns_and_blocks_an_empty_run(tmp_path, monkeypatch) -> None:
+    from ui import workspace
+
+    monkeypatch.setenv("KAYA_WORKSPACES", str(tmp_path))
+    ws = workspace.create("Junk", "switchgear")
+    ws.add_document("spec", "s.txt", b"The equipment shall be good.")
+    ws.add_document("bid", "b.txt", b"ACME\nhello there")
+    assert ws.price_of("bidA") is None
+    with pytest.raises(ValueError, match="readable total price"):
+        ws.new_run("Award the switchgear package for Project junk by 2027-03-01")

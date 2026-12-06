@@ -21,6 +21,7 @@ from agents.bid_leveler.redflags import BidContext, run_red_flags
 from agents.bid_leveler.result import build_result
 
 HERE = Path(__file__).resolve().parent
+NO_PRICE = "No total price could be found. A bid needs a line such as 'TOTAL: 1,234,567' (or a price table) so it can be compared."
 
 
 def _project() -> Path:
@@ -127,15 +128,17 @@ def level_bids(
     as_of, needed = _as_of(), date.fromisoformat(need_by) if need_by else None
     warranty = _spec_warranty(store, spec_ids)
 
-    maps, repriced, findings, quoted_bids = {}, [], [], []
+    maps, repriced, findings, quoted_bids, skipped = {}, [], [], [], []
     for ref in bid_ids:
         doc_id = _ingest(store, ref)
         bid_id = Path(doc_id).stem
-        bid_map = mapper.map_bid(store, job_id, bid_id, doc_id, saved)
         terms = extract_commercial(doc_id, store, as_of)
         price = terms.price.value
         if not isinstance(price, (int, float)):
-            raise ValueError(f"{doc_id}: no total price could be read; a person must enter it")
+            # Without a price there is nothing to compare: set the bid aside, say so, carry on.
+            skipped.append({"bid": bid_id, "reason": NO_PRICE})
+            continue
+        bid_map = mapper.map_bid(store, job_id, bid_id, doc_id, saved)
         _apply_terms(store, doc_id, bid_map, terms, warranty, rows)
         state.save_map(bid_map)
         maps[bid_id] = bid_map
@@ -154,6 +157,8 @@ def level_bids(
                 "assumptions": list(flag.assumptions) + [f"order date assumed {as_of.isoformat()}", f"award expected within {window} days"],
             }))
 
+    if not repriced:
+        raise ValueError("None of the bids has a readable total price, so there is nothing to compare. " + NO_PRICE)
     state.save_repriced(job_id, repriced)
     priced = [{"bid_id": r.bid, "leveled_total": r.leveled_total} for r in repriced]
     before = ranking.rank_bids(quoted_bids, "quoted_price")
@@ -170,7 +175,7 @@ def level_bids(
         recommendation=Recommendation(**advice), clarifications=questions,
     )
     state.save_result(job_id, result)
-    return {"job_id": job_id, **result.model_dump(mode="json")}
+    return {"job_id": job_id, **result.model_dump(mode="json"), "skipped": skipped}
 
 
 def _apply_terms(store: DocStore, doc_id: str, bid_map, terms, spec_warranty: float | None, rows: dict) -> None:

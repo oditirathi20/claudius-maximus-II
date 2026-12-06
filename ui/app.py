@@ -60,7 +60,7 @@ blockquote{margin:4px 0;padding:6px 12px;border-left:4px solid #b9c6de;backgroun
 .check{border-top:1px solid var(--line);padding:10px 0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.two small{color:var(--dim)}
 .phases{list-style:none;padding:0}.phases li{display:flex;gap:12px;padding:8px 0;color:var(--dim)}.phases li>span{width:26px;height:26px;border-radius:50%;background:#e7ebf3;display:grid;place-items:center}.phases li.done,.phases li.now{color:var(--ink)}.phases li.done>span{background:var(--ok);color:#fff}
 .spin{width:15px;height:15px;border:3px solid #b9c6de;border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
-.mic{color:#fff;border-color:#4b6cb7;background:#22345c}.mic.live{background:#b3261e;border-color:#b3261e}.ask .auto input{flex:none;padding:0;width:16px;height:16px;min-width:0}.auto{color:#bcd0ff;font-size:12px;display:flex;gap:4px;align-items:center;white-space:nowrap}
+.micnote{color:#ffd98a;font-size:12px;max-width:260px;line-height:1.2}.mic{color:#fff;border-color:#4b6cb7;background:#22345c}.mic.live{background:#b3261e;border-color:#b3261e}.ask .auto input{flex:none;padding:0;width:16px;height:16px;min-width:0}.auto{color:#bcd0ff;font-size:12px;display:flex;gap:4px;align-items:center;white-space:nowrap}
 .gmail{background:#fff3d6;color:#7a4b00;font-size:12px;padding:4px 22px}.gmail.on{background:#e4f5ec;color:#126b3a}
 .progress{height:8px;background:#e3e8f1;border-radius:6px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:var(--accent)}
 .choices{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}.choices button{padding:12px 20px;font-size:16px}.choices button.bad{color:var(--bad);border-color:var(--bad)}
@@ -170,7 +170,10 @@ def do_upload(ws: Workspace, form: dict):
         raise RuntimeError("wait for the analysis to finish, or press Stop, before changing documents")
     filename, content = form.get("file", ("", b""))
     path = ws.add_document(form.get("kind", ""), filename, content, form.get("bid", ""), form.get("vendor", ""))
-    return "run", f"Added {filename} as {path.name}. Run the analysis again to include it."
+    message = f"Added {filename} as {path.name}. Run the analysis again to include it."
+    if form.get("kind") == "bid" and ws.price_of(path.stem) is None:
+        message += " Warning: no total price could be found in this bid, so it will be left out of the price comparison. A bid needs a line such as 'TOTAL: 1,234,567'."
+    return "run", message
 
 
 def do_remove(ws: Workspace, form: dict):
@@ -317,6 +320,14 @@ ACTIONS = {
 _BACK = {"/triage": "review", "/send": "decide", "/choose": "decide", "/unchoose": "decide", "/command": "ask"}
 
 
+def _explain(exc: Exception) -> str:
+    """Show a clear message for any failure: our own plain messages as they are, the rest translated."""
+    text = str(exc) or type(exc).__name__
+    if isinstance(exc, (ValueError, RuntimeError, KeyError, mail.MailError)) and "Traceback" not in text and len(text) < 300:
+        return text.strip("'\"")
+    return workspace.friendly(f"{type(exc).__name__}: {text}")
+
+
 def read_form(content_type: str, body: bytes) -> dict:
     """URL-encoded or multipart form; an uploaded file becomes (filename, bytes)."""
     if not content_type.startswith("multipart/form-data"):
@@ -376,7 +387,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, views.export_csv(ws), kind="text/csv", extra={"Content-Disposition": 'attachment; filename="comparison.csv"'})
             return self._error(404, "No such page.")
         except Exception as exc:
-            self._error(500, f"{type(exc).__name__}: {exc}")
+            self._error(500, f"Something went wrong showing this page ({type(exc).__name__}: {exc}). Go back and try again.")
 
     def do_POST(self) -> None:
         if not self._local():
@@ -399,7 +410,7 @@ class Handler(BaseHTTPRequestHandler):
                     ws = Workspace(form.get("ws", ""))
                     tab, message = action(ws, form)
         except Exception as exc:
-            tab, message = _BACK.get(path, "delivery" if path.startswith("/track") else "run"), str(exc)
+            tab, message = _BACK.get(path, "delivery" if path.startswith("/track") else "run"), _explain(exc)
         extra = {}
         if "&i=" in tab:
             tab, _, index = tab.partition("&i=")

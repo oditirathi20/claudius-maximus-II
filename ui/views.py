@@ -17,6 +17,7 @@ from common.docstore import DocStore
 from common.schemas import Evidence
 from common.verify import verify
 from ui import mail
+from ui import workspace
 from ui.workspace import EQUIPMENT, MAX_BIDS, ROOT, Workspace
 
 TABS = [("run", "Overview"), ("compare", "Compare bids"), ("review", "Review flags"), ("specs", "Spec check"),
@@ -150,6 +151,10 @@ class Run:
     def lead_days(self, bid: str) -> int | None:
         return next((f.get("lead_time_days") for f in self.findings if f.get("vendor") == bid and f.get("lead_time_days")), None)
 
+    def failure(self) -> dict | None:
+        """A step the Conductor gave up on, if any."""
+        return next((a for a in self.approvals if a["kind"] == "step_failure" and a["status"] == "pending"), None)
+
     def problems(self, bid: str) -> list[str]:
         """What stands in the way of choosing this vendor, in plain words."""
         out = []
@@ -211,7 +216,7 @@ def layout(ws: Workspace, projects: list[Workspace], tab: str, body: str, css: s
     ask_bar = (
         f'<form method="post" action="/command" class="ask" id="askform">{hidden(ws=ws.id)}'
         '<input name="q" id="q" autocomplete="off" placeholder="Type or speak: Who excludes commissioning?  |  Award by 2027-03-15 within budget 1200000  |  go to delivery" required>'
-        '<button type="button" id="mic" class="mic">🎤 Speak</button>'
+        '<button type="button" id="mic" class="mic">🎤 Speak</button><span id="micnote" class="micnote"></span>'
         '<label class="auto"><input type="checkbox" id="autosend" checked> send when I stop</label>'
         '<button class="cta" name="mode" value="auto">Go</button>'
         '<button name="mode" value="ask">Ask</button><button name="mode" value="run">Run analysis</button></form>'
@@ -255,8 +260,15 @@ def overview(ws: Workspace) -> str:
             rows.append(f'<li class="{cls}"><span>{mark}</span><b>{e(title)}</b></li>')
         return head + card(f"Working… {ws.seconds()} seconds", f'<ol class="phases">{"".join(rows)}</ol>' + post("/stop", ws, "Stop", ""))
     problem = ""
+    stopped = run.failure()
     if ws.failed():
-        problem = card("The last run stopped with an error", f"<pre>{e(ws.log_tail())}</pre>", "notice")
+        problem = card("The last run stopped", f"<p><b>{e(workspace.friendly(ws.log_tail()))}</b></p>"
+                       f"<details><summary>Technical details</summary><pre>{e(ws.log_tail())}</pre></details>", "notice")
+    elif stopped:
+        why = str((stopped["payload"] or {}).get("why", "")) if isinstance(stopped["payload"], dict) else ""
+        problem = card("A step could not finish", f"<p><b>{e(workspace.friendly(why))}</b></p>"
+                       f"<details><summary>Technical details</summary><pre>{e(why)}</pre></details>"
+                       "<p>Fix the cause above, then press Run analysis again below.</p>", "notice")
     elif run.job and run.job["status"] in ("running", "planning"):
         problem = card("The last run was interrupted", "<p>It can continue from where it stopped, without repeating finished work.</p>" + post("/resume", ws, "Resume", "cta"), "notice")
     if not run.ready:
@@ -268,6 +280,9 @@ def overview(ws: Workspace) -> str:
         steps = "".join(f"<li>{e(t)}</li>" for t in todo)
         return head + problem + (card("Before you start", f"<ul>{steps}</ul>") if todo else "") + card("Run the analysis", form)
     rows = run.bids["repriced"]
+    left_out = "".join(f"<li>{e(ws.vendor(s['bid']))}: {e(s['reason'])}</li>" for s in run.bids.get("skipped", []))
+    if left_out:
+        problem += card("Some bids were left out of the comparison", f"<ul>{left_out}</ul>", "notice")
     low_quote = min(rows, key=lambda r: r["quoted"])
     low_fair = min(rows, key=lambda r: r["leveled_total"])
     checked = {b: sum(1 for r in rep["results"] if r["verdict"] in ("deviates", "missing")) for b, rep in run.reports.items()}
@@ -310,6 +325,8 @@ def compare(ws: Workspace, query: dict) -> str:
     if not run.ready:
         return _empty(ws, "Compare bids")
     rules = _assumptions(ws)
+    left_out = "".join(f"<li>{e(ws.vendor(s['bid']))}: {e(s['reason'])}</li>" for s in run.bids.get("skipped", []))
+    skipped_note = card("Left out of this comparison", f"<ul>{left_out}</ul>", "notice") if left_out else ""
     changes = {}
     for key, value in query.items():
         if key.startswith("a_") and value.strip():
@@ -343,7 +360,7 @@ def compare(ws: Workspace, query: dict) -> str:
     todo = [f for f in flags if f.id not in ws.settings.get("triage", {})]
     invite = card("", f'<p><b>{len(flags)} red flags</b> were found across these bids ({len(todo)} not reviewed yet). '
                       f'<a class="cta" href="{e(url(ws, "review"))}">Review them one by one &rarr;</a></p>') if flags else ""
-    return ("<h1>Compare bids</h1>" + invite
+    return ("<h1>Compare bids</h1>" + skipped_note + invite
             + card("Ranked by fair price" + (" (your assumptions)" if changes else ""), "".join(body)
                    + f'<p><a href="/export?{e(urlencode({"ws": ws.id}))}">Download comparison (CSV)</a></p>')
             + card("What if the missing items cost more or less?", tuner)
@@ -530,8 +547,10 @@ def review(ws: Workspace, index: int) -> str:
 
 def specs(ws: Workspace) -> str:
     run = Run(ws)
+    unchecked = "".join(f"<li>{e(f['summary'])}</li>" for f in run.findings if f["finding_id"].endswith("-unchecked"))
+    unchecked_card = card("Could not be checked", f"<ul>{unchecked}</ul>", "notice") if unchecked else ""
     if not run.reports:
-        note = "<p>No data sheet was checked. Add a data sheet to the leading bids and run again.</p>"
+        note = unchecked_card or "<p>No data sheet was checked. Add a data sheet to the leading bids and run again.</p>"
         return ("<h1>Spec check</h1>" + card("", note)) if run.ready else _empty(ws, "Spec check")
     blocks = []
     for bid, report in run.reports.items():
@@ -553,7 +572,7 @@ def specs(ws: Workspace) -> str:
     unchecked = [ws.vendor(b) for b in run.bids.get("ranking_after", []) if b not in run.reports]
     if unchecked:
         blocks.append(card("Not checked", f"<p class='dim'>{e(', '.join(unchecked))}: only the two leading bids that have a data sheet are checked.</p>"))
-    return "<h1>Does the equipment meet the specification?</h1>" + "".join(blocks)
+    return "<h1>Does the equipment meet the specification?</h1>" + unchecked_card + "".join(blocks)
 
 
 # ------------------------------------------------------------------ decide

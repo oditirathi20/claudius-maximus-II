@@ -65,3 +65,26 @@ def test_paths_and_bid_count_are_checked(run) -> None:
         tools.level_bids("job-002", [], [])
     with pytest.raises(FileNotFoundError):
         tools.map_bid("job-001", "../../README.md.pdf", "cl-x")
+
+
+def test_a_bid_without_a_price_is_set_aside_not_fatal(tmp_path, monkeypatch) -> None:
+    import shutil
+
+    folder = tmp_path / "project" / "bids"
+    folder.mkdir(parents=True)
+    shutil.copy(PROJECT / "bids" / "bidA.pdf", folder / "bidA.pdf")
+    (folder / "bidZ.txt").write_text("RANDOM CO\nHello world, no numbers here.", encoding="utf-8")
+    monkeypatch.setenv("KAYA_LLM_PROVIDER", "fake")
+    monkeypatch.setenv("KAYA_PROJECT_DIR", str(tmp_path / "project"))
+    monkeypatch.setenv("KAYA_AS_OF", "2027-01-20")
+    monkeypatch.setenv("KAYA_COSTS_PATH", str(tmp_path / "calls.jsonl"))
+    monkeypatch.chdir(tmp_path)
+    llm.set_fake(scripted)
+    try:
+        result = tools.level_bids("job-skip", ["bids/bidA.pdf", "bids/bidZ.txt"], [], "switchgear", "2027-03-15")
+        assert result["ranking_after"] == ["bidA"]
+        assert [s["bid"] for s in result["skipped"]] == ["bidZ"] and "TOTAL" in result["skipped"][0]["reason"]
+        with pytest.raises(ValueError, match="None of the bids"):
+            tools.level_bids("job-none", ["bids/bidZ.txt"], [], "switchgear", "2027-03-15")
+    finally:
+        llm.set_fake(None)
