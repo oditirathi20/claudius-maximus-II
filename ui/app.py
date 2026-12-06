@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import os
 import sys
 import threading
+from pathlib import Path
 import time
 from datetime import date, datetime, timezone
 from email.parser import BytesParser
@@ -22,10 +24,11 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from dotenv import load_dotenv
 
 from agents.watchdog.service import Watchdog
-from ui import ask, views, workspace
+from ui import ask, mail, views, workspace
 from ui.workspace import Workspace
 
 MAX_BODY = 20 * 1024 * 1024
+ROOT_UI = Path(__file__).resolve().parent
 _WRITE_LOCK = threading.Lock()
 
 CSS = """
@@ -57,6 +60,11 @@ blockquote{margin:4px 0;padding:6px 12px;border-left:4px solid #b9c6de;backgroun
 .check{border-top:1px solid var(--line);padding:10px 0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.two small{color:var(--dim)}
 .phases{list-style:none;padding:0}.phases li{display:flex;gap:12px;padding:8px 0;color:var(--dim)}.phases li>span{width:26px;height:26px;border-radius:50%;background:#e7ebf3;display:grid;place-items:center}.phases li.done,.phases li.now{color:var(--ink)}.phases li.done>span{background:var(--ok);color:#fff}
 .spin{width:15px;height:15px;border:3px solid #b9c6de;border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.mic{color:#fff;border-color:#4b6cb7;background:#22345c}.mic.live{background:#b3261e;border-color:#b3261e}.auto input{padding:0;width:16px;height:16px}.auto{color:#bcd0ff;font-size:12px;display:flex;gap:4px;align-items:center;white-space:nowrap}
+.gmail{background:#fff3d6;color:#7a4b00;font-size:12px;padding:4px 22px}.gmail.on{background:#e4f5ec;color:#126b3a}
+.progress{height:8px;background:#e3e8f1;border-radius:6px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:var(--accent)}
+.choices{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}.choices button{padding:12px 20px;font-size:16px}.choices button.bad{color:var(--bad);border-color:var(--bad)}
+.send{align-items:flex-end}.send input[type=email]{min-width:260px}
 @media(max-width:860px){.shell{flex-direction:column}aside{width:100%;min-height:0}header{flex-wrap:wrap}}
 """
 
@@ -70,8 +78,13 @@ def render(ws: Workspace, tab: str, query: dict, message: str = "") -> str:
         "run": views.overview, "specs": views.specs, "decide": views.decide,
         "delivery": views.delivery, "ask": views.answers,
     }
-    tab = tab if tab in (*pages, "compare") else "run"
-    body = views.compare(ws, query) if tab == "compare" else pages[tab](ws)
+    tab = tab if tab in (*pages, "compare", "review") else "run"
+    if tab == "compare":
+        body = views.compare(ws, query)
+    elif tab == "review":
+        body = views.review(ws, max(0, int(query.get("i", "0") or 0)) if str(query.get("i", "0")).lstrip("-").isdigit() else 0)
+    else:
+        body = pages[tab](ws)
     return views.layout(ws, workspace.all_projects(), tab, body, CSS, message, refresh=tab == "run" and ws.running())
 
 
@@ -79,11 +92,50 @@ def render(ws: Workspace, tab: str, query: dict, message: str = "") -> str:
 # Each returns (tab, message) and may switch project by returning a third item.
 
 
+_TABS = {"overview": "run", "compare": "compare", "comparison": "compare", "flag": "review", "flags": "review", "review": "review",
+         "spec": "specs", "specification": "specs", "decide": "decide", "decision": "decide", "email": "decide",
+         "delivery": "delivery", "tracking": "delivery", "answers": "ask"}
+_RUN = re.compile(r"^(please )?(award|run|start|analy[sz]e|evaluate|level|compare the bids?)\b")
+_NAV = re.compile(r"^(go to|open|show( me)?|take me to)( the)? (?P<where>[a-z ]+?)( tab| page| screen)?$")
+_SKIP = re.compile(r"^(skip|advance|move|go)( ahead| forward)?( by)? (?P<n>\d{1,2}) days?$")
+_REFUSE = re.compile(r"\b(approve|send|choose|select|accept|confirm|order|reject)\b")
+
+
+def route(text: str) -> str:
+    """What a typed or spoken line means: run, nav:<tab>, skip:<n>, stop, refuse or ask."""
+    t = re.sub(r"[.!?]+$", "", text.lower().strip())
+    nav = _NAV.match(t)
+    if nav and nav.group("where").strip() in _TABS:
+        return "nav:" + _TABS[nav.group("where").strip()]
+    skip = _SKIP.match(t)
+    if skip:
+        return "skip:" + skip.group("n")
+    if t in ("stop", "stop the analysis", "cancel"):
+        return "stop"
+    if _RUN.match(t) and not t.endswith("?"):
+        return "run"
+    if _REFUSE.match(t) and len(t.split()) <= 12:
+        return "refuse"
+    return "ask"
+
+
 def do_command(ws: Workspace, form: dict):
     typed = form.get("q", "").strip()
     if not typed:
         raise ValueError("type something first")
-    if form.get("mode") == "run":
+    mode = form.get("mode")
+    if mode == "auto":
+        action = route(typed)
+        if action.startswith("nav:"):
+            return action[4:], ""
+        if action.startswith("skip:"):
+            return do_track_advance(ws, {"days": action[5:]})
+        if action == "stop":
+            return do_stop(ws, form)
+        if action == "refuse":
+            return "run", "For safety, approving, choosing and sending are never done by voice or by typing in this bar. Use the buttons on the Decide and Delivery tabs."
+        mode = "run" if action == "run" else "ask"
+    if mode == "run":
         ws.new_run(workspace.goal_text(ws, typed))
         return "run", ""
     item = ask.ask(ws, typed)
@@ -224,16 +276,45 @@ def do_track_answer(ws: Workspace, form: dict):
     dog.box.store.save_approval({**approval, "status": form["decision"], "decided_by": "web user", "decided_at": now})
     dog.box.sync(job)
     dog.log.log("approval_decided", job, {"actor": "human", "decision": form["decision"]})
-    return "delivery", "Approved: you can now open it in Gmail." if form["decision"] == "approved" else "Rejected."
+    if form["decision"] != "approved":
+        return "delivery", "Rejected."
+    if form.get("send") and mail.configured():
+        payload = approval["payload"] if isinstance(approval["payload"], dict) else {}
+        recipient = mail.approver() if payload.get("to") == "project-manager" else ws.settings.get("vendor_emails", {}).get(ws.settings.get("chosen") or "", "")
+        if not recipient:
+            return "delivery", "Approved. Add the vendor's email on the Decide tab, then send it from here."
+        body = str(payload.get("body", "")).split("\nRecords used:")[0]
+        entry = mail.send(ws.path, recipient, str(payload.get("subject", "")), body)
+        return "delivery", f"Approved and sent to {entry['to']}."
+    return "delivery", "Approved. Send it with the button below."
+
+
+def do_triage(ws: Workspace, form: dict):
+    choice = form.get("choice", "")
+    if choice not in ("accept", "ask", "deal"):
+        raise ValueError("unknown choice")
+    run = views.Run(ws)
+    known = {f.id for f in views.flags_for(ws, run)}
+    if form.get("flag") not in known:
+        raise ValueError("unknown flag")
+    triage = {**ws.settings.get("triage", {}), form["flag"]: choice}
+    ws.save(triage=triage)
+    return "review&i=" + str(max(0, int(form.get("next", "0") or 0))), ""
+
+
+def do_send(ws: Workspace, form: dict):
+    entry = mail.send(ws.path, form.get("to", ""), form.get("subject", ""), form.get("body", ""))
+    return form.get("back", "decide"), f"Sent to {entry['to']}" + (f" (meant for {entry['meant_for']})" if entry["to"] != entry["meant_for"] else "") + "."
 
 
 ACTIONS = {
+    "/triage": do_triage, "/send": do_send,
     "/command": do_command, "/analyse": do_analyse, "/stop": do_stop, "/resume": do_resume,
     "/upload": do_upload, "/remove": do_remove, "/choose": do_choose, "/unchoose": do_unchoose,
     "/track-start": do_track_start, "/track-advance": do_track_advance,
     "/track-event": do_track_event, "/track-answer": do_track_answer,
 }
-_BACK = {"/choose": "decide", "/unchoose": "decide", "/command": "ask"}
+_BACK = {"/triage": "review", "/send": "decide", "/choose": "decide", "/unchoose": "decide", "/command": "ask"}
 
 
 def read_form(content_type: str, body: bytes) -> dict:
@@ -262,7 +343,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(key, value)
         self.send_header("Content-Type", f"{kind}; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -289,6 +370,8 @@ class Handler(BaseHTTPRequestHandler):
                 if parts.path == "/page":
                     body = views.document(ws, query["doc"], int(query.get("page", 1)), query.get("q", ""))
                     return self._send(200, views.layout(ws, workspace.all_projects(), "", body, CSS))
+                if parts.path == "/voice.js":
+                    return self._send(200, (ROOT_UI / "voice.js").read_text(encoding="utf-8"), kind="text/javascript")
                 if parts.path == "/export":
                     return self._send(200, views.export_csv(ws), kind="text/csv", extra={"Content-Disposition": 'attachment; filename="comparison.csv"'})
             return self._error(404, "No such page.")
@@ -317,7 +400,11 @@ class Handler(BaseHTTPRequestHandler):
                     tab, message = action(ws, form)
         except Exception as exc:
             tab, message = _BACK.get(path, "delivery" if path.startswith("/track") else "run"), str(exc)
-        target = {"tab": tab, "msg": message}
+        extra = {}
+        if "&i=" in tab:
+            tab, _, index = tab.partition("&i=")
+            extra["i"] = index
+        target = {"tab": tab, "msg": message, **extra}
         if ws is not None:
             target["ws"] = ws.id
         self._send(303, location="/?" + urlencode(target))

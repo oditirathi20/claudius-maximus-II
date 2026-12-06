@@ -139,3 +139,101 @@ def test_escaping_and_refusals(base) -> None:
         get(base + "/page?ws=sample&doc=..%2F..%2Fsettings.json")
     with pytest.raises(urllib.error.HTTPError):
         get(base + "/?ws=..%2F..")
+
+
+class FakeSMTP:
+    sent = []
+
+    def __init__(self, *a, **k): pass
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def login(self, user, password): FakeSMTP.user = user
+    def send_message(self, message): FakeSMTP.sent.append(message)
+
+
+@pytest.fixture()
+def gmail_on(monkeypatch):
+    from ui import mail
+
+    FakeSMTP.sent = []
+    monkeypatch.setattr(mail.smtplib, "SMTP_SSL", FakeSMTP)
+    monkeypatch.setenv("GMAIL_ADDRESS", "me@example.com")
+    monkeypatch.setenv("GMAIL_APP_PASSWORD", "abcd efgh ijkl mnop")
+    monkeypatch.delenv("KAYA_MAIL_REDIRECT", raising=False)
+
+
+def test_mail_sends_once_logs_and_can_redirect(gmail_on, tmp_path, monkeypatch) -> None:
+    from ui import mail
+
+    entry = mail.send(tmp_path, "sales@vendor.com", "Hello", "Body")
+    assert entry["to"] == "sales@vendor.com" and FakeSMTP.sent[0]["From"] == "me@example.com"
+    with pytest.raises(mail.MailError, match="already sent"):
+        mail.send(tmp_path, "sales@vendor.com", "Hello", "Body")
+    with pytest.raises(mail.MailError, match="not a valid"):
+        mail.send(tmp_path, "a@b.com\nBcc: x@y.com", "Hi", "Body")
+    monkeypatch.setenv("KAYA_MAIL_REDIRECT", "test@example.com")
+    mail.send(tmp_path, "other@vendor.com", "Hello", "Body")
+    assert FakeSMTP.sent[1]["To"] == "test@example.com" and "meant for other@vendor.com" in FakeSMTP.sent[1]["Subject"]
+    assert len(mail.sent_log(tmp_path)) == 2
+
+
+def test_send_needs_a_connection_and_a_button(base, tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("GMAIL_ADDRESS", raising=False)
+    ws = workspace.ensure_sample()
+    html = post(base + "/send", ws=ws.id, to="a@b.com", subject="s", body="b")
+    assert "Gmail is not connected" in html
+
+
+def test_approve_and_send_in_one_step(base, gmail_on) -> None:
+    ws = workspace.ensure_sample()
+    seed(ws)
+    ws.start = lambda *a: None
+    app.do_choose(ws, {"bid": "bidB", "ship": "2027-02-20", "accept": "on", "email": "sales@example.com"})
+    post(base + "/track-event", ws=ws.id, po="PO-DRAFT-1", type="ship_date_change", new_ship_date="2027-03-12", text="Slot moved")
+    html = get(base + "/?ws=sample&tab=delivery")
+    assert "Approve and send from Gmail" in html
+    import re
+    approval = re.search(r'name="approval_id" value="([^"]+)"', html).group(1)
+    html = post(base + "/track-answer", ws=ws.id, approval_id=approval, decision="approved", send="1")
+    assert "sent to sales@example.com" in html.lower() or "Approved and sent" in html
+    assert FakeSMTP.sent and FakeSMTP.sent[-1]["To"] == "sales@example.com"
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("go to delivery", "nav:delivery"), ("Open the comparison tab", "nav:compare"), ("show me the flags", "nav:review"),
+    ("skip ahead 3 days", "skip:3"), ("Award the chiller package by 2027-06-01", "run"), ("run analysis", "run"),
+    ("stop", "stop"), ("approve the award", "refuse"), ("send the email to the vendor", "refuse"),
+    ("Who excludes commissioning?", "ask"), ("Which bid has the longest warranty?", "ask"),
+])
+def test_voice_and_typed_commands_are_routed(text, expected) -> None:
+    assert app.route(text) == expected
+
+
+def test_voice_script_and_policy(base) -> None:
+    request = urllib.request.urlopen(base + "/voice.js", timeout=20)
+    assert "SpeechRecognition" in request.read().decode()
+    assert "script-src 'self'" in request.headers["Content-Security-Policy"]
+    html = get(base + "/?ws=sample")
+    assert 'id="mic"' in html and 'src="/voice.js"' in html and "Gmail not connected" in html
+
+
+def test_review_walks_through_flags_one_by_one(base) -> None:
+    from common.schemas import Evidence
+    from common.store import Store
+
+    ws = workspace.ensure_sample()
+    seed(ws)
+    db = Store(ws.db)
+    for n, (kind, quote) in enumerate([("exclusion", "Startup by others."), ("risk", "Valid for 30 days.")]):
+        db.save_finding("job-a", Finding(finding_id=f"x{n}", type=kind, summary=f"bidB: Thing {n}", status="verified", confidence=0.9,
+                                         evidence=[Evidence(doc_id="bidB.pdf", page=4, quote=quote)], specialist="bid_leveler", vendor="bidB"))
+    db.close()
+    first = get(base + "/?ws=sample&tab=review&i=0")
+    assert "flag 1 of 2" in first and "serious" in first and "Deal-breaker" in first
+    after = post(base + "/triage", ws=ws.id, flag="x0", choice="deal", next="1")
+    assert "flag 2 of 2" in after
+    done = post(base + "/triage", ws=ws.id, flag="x1", choice="ask", next="2")
+    assert "Review complete" in done and "1 deal-breaker" in done
+    assert "you marked 1 deal-breaker" in get(base + "/?ws=sample&tab=decide")
+    assert "Review them one by one" in get(base + "/?ws=sample&tab=compare")
+    assert "unknown flag" in urllib.parse.unquote_plus(post(base + "/triage", ws=ws.id, flag="nope", choice="deal", next="1"))

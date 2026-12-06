@@ -16,9 +16,10 @@ from agents.watchdog.service import Watchdog
 from common.docstore import DocStore
 from common.schemas import Evidence
 from common.verify import verify
+from ui import mail
 from ui.workspace import EQUIPMENT, MAX_BIDS, ROOT, Workspace
 
-TABS = [("run", "Overview"), ("compare", "Compare bids"), ("specs", "Spec check"),
+TABS = [("run", "Overview"), ("compare", "Compare bids"), ("review", "Review flags"), ("specs", "Spec check"),
         ("decide", "Decide & email"), ("delivery", "Delivery"), ("ask", "Answers")]
 
 PHASES = [
@@ -71,6 +72,21 @@ def gmail(to: str, subject: str, body: str, label: str = "Open in Gmail") -> str
     """A Gmail compose window filled in; the person reads it and presses Send."""
     link = "https://mail.google.com/mail/?view=cm&fs=1&to=" + quote(to) + "&su=" + quote(subject) + "&body=" + quote(body[:6000])
     return f'<a class="cta" target="_blank" rel="noopener noreferrer" href="{e(link)}">{e(label)} &#8599;</a>'
+
+
+def send_box(ws: Workspace, to: str, subject: str, body: str, label: str = "Approve and send from my Gmail", back: str = "decide") -> str:
+    """A send form when Gmail is connected, otherwise a compose window."""
+    key = mail.message_key(to or "?", subject, body)
+    sent = mail.was_sent(ws.path, key) if to else None
+    if sent:
+        return pill(f"sent to {sent['to']} at {sent['at'][11:16]} UTC", "ok")
+    if not mail.configured():
+        return gmail(to, subject, body)
+    default = to or mail.approver()
+    return (f'<form method="post" action="/send" class="grid send">{hidden(ws=ws.id, subject=subject, body=body, back=back)}'
+            f'<label>Send to<input type="email" name="to" value="{e(default)}" required></label>'
+            f'<button class="cta">{e(label)}</button></form>'
+            f'<small class="dim">Nothing is sent until you press the button. {e(mail.status())}</small> ' + gmail(default, subject, body, "or open as a draft"))
 
 
 def quote_html(ws: Workspace, ev: dict | None, empty: str = "Nothing found in the document.") -> str:
@@ -193,18 +209,22 @@ def sidebar(ws: Workspace, projects: list[Workspace]) -> str:
 def layout(ws: Workspace, projects: list[Workspace], tab: str, body: str, css: str, message: str = "", refresh: bool = False) -> str:
     tabs = "".join(f'<a class="{"on" if key == tab else ""}" href="{e(url(ws, key))}">{e(label)}</a>' for key, label in TABS)
     ask_bar = (
-        f'<form method="post" action="/command" class="ask">{hidden(ws=ws.id)}'
-        '<input name="q" placeholder="Ask about your documents, e.g. Who excludes commissioning?  or type: Award by 2027-03-15 within budget 1200000" required>'
-        '<button class="cta" name="mode" value="ask">Ask</button><button name="mode" value="run">Run analysis</button></form>'
+        f'<form method="post" action="/command" class="ask" id="askform">{hidden(ws=ws.id)}'
+        '<input name="q" id="q" autocomplete="off" placeholder="Type or speak: Who excludes commissioning?  |  Award by 2027-03-15 within budget 1200000  |  go to delivery" required>'
+        '<button type="button" id="mic" class="mic">🎤 Speak</button>'
+        '<label class="auto"><input type="checkbox" id="autosend" checked> send when I stop</label>'
+        '<button class="cta" name="mode" value="auto">Go</button>'
+        '<button name="mode" value="ask">Ask</button><button name="mode" value="run">Run analysis</button></form>'
     )
+    gmail_note = f'<div class="gmail {"on" if mail.configured() else ""}">{e(mail.status())}</div>'
     note = f'<section class="notice">{e(message)}</section>' if message else ""
     busy = f'<section class="notice">An analysis is running ({ws.seconds()}s). <a href="{e(url(ws, "run"))}">Watch it</a></section>' if ws.running() and tab != "run" else ""
     return (
         '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         f"<title>{e(ws.settings['name'])} · Amber Award Desk</title><style>{css}</style>"
         + ('<meta http-equiv="refresh" content="4">' if refresh else "")
-        + f'<header><b>Amber Award Desk</b>{ask_bar}</header><div class="shell">{sidebar(ws, projects)}'
-        f'<main><nav class="tabs">{tabs}</nav>{note}{busy}{body}</main></div></html>'
+        + f'<header><b>Amber Award Desk</b>{ask_bar}</header>{gmail_note}<div class="shell">{sidebar(ws, projects)}'
+        f'<main><nav class="tabs">{tabs}</nav>{note}{busy}{body}</main></div><script src="/voice.js"></script></html>'
     )
 
 
@@ -319,7 +339,11 @@ def compare(ws: Workspace, query: dict) -> str:
     tuner = (f'<p class="dim">These percentages are assumptions, not vendor prices. Change them and see whether the order changes.</p>'
              f'<form method="get" action="/" class="grid">{hidden(ws=ws.id, tab="compare")}{inputs}<button class="cta">Recalculate</button></form>'
              + (f'<p><a href="{e(url(ws, "compare"))}">Back to the original assumptions</a></p>' if changes else ""))
-    return ("<h1>Compare bids</h1>"
+    flags = flags_for(ws, run)
+    todo = [f for f in flags if f.id not in ws.settings.get("triage", {})]
+    invite = card("", f'<p><b>{len(flags)} red flags</b> were found across these bids ({len(todo)} not reviewed yet). '
+                      f'<a class="cta" href="{e(url(ws, "review"))}">Review them one by one &rarr;</a></p>') if flags else ""
+    return ("<h1>Compare bids</h1>" + invite
             + card("Ranked by fair price" + (" (your assumptions)" if changes else ""), "".join(body)
                    + f'<p><a href="/export?{e(urlencode({"ws": ws.id}))}">Download comparison (CSV)</a></p>')
             + card("What if the missing items cost more or less?", tuner)
@@ -375,6 +399,132 @@ def _empty(ws: Workspace, title: str) -> str:
     return f"<h1>{e(title)}</h1>" + card("", f'<p>No results yet. <a href="{e(url(ws, "run"))}">Run the analysis</a> first.</p>')
 
 
+# ------------------------------------------------------------ red flag review
+
+
+class Flag:
+    def __init__(self, id: str, bid: str, kind: str, severity: str, title: str, why: str, evidence: list[dict]) -> None:
+        self.id, self.bid, self.kind, self.severity, self.title, self.why, self.evidence = id, bid, kind, severity, title, why, evidence
+
+
+_ORDER = {"high": 0, "medium": 1, "low": 2}
+_WHY = {
+    "exclusion": "The vendor leaves this out of the price, so you would pay for it separately.",
+    "deviation": "This is worse than what the specification or the standard terms ask for.",
+    "risk": "This could cost you money or time later.",
+    "info": "Worth knowing before you choose.",
+}
+
+
+def _plain(text: str) -> str:
+    text = re.sub(r"^bid[A-Z]: ", "", text)
+    text = re.sub(r"^\[[a-z, ]+\] ", "", text)
+    return text[:240]
+
+
+def flags_for(ws: Workspace, run: Run) -> list[Flag]:
+    """Every red flag, vendor by vendor (leading bid first), worst first."""
+    out: list[Flag] = []
+    for bid in run.bids.get("ranking_after", []):
+        mine: list[Flag] = []
+        seen: set[str] = set()
+        for f in run.findings:
+            if f.get("vendor") != bid or f.get("specialist") != "bid_leveler" or f.get("rank") is not None or f["type"] == "conflict":
+                continue
+            ev = [x for x in f.get("evidence", []) if x.get("quote")]
+            key = (ev[0]["quote"][:80] if ev else f["summary"]).lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            severity = "high" if f["type"] in ("exclusion", "deviation") else "medium" if f["type"] == "risk" else "low"
+            mine.append(Flag(f["finding_id"], bid, "bid", severity, _plain(f["summary"]), _WHY.get(f["type"], ""), ev[:1]))
+        report = run.reports.get(bid)
+        if report:
+            reqs = {q["req_id"]: q for q in report["requirements"]}
+            for r in report["results"]:
+                if r["verdict"] == "complies":
+                    continue
+                q = reqs[r["req_id"]]
+                word = {"deviates": "does not meet", "missing": "is missing", "unclear": "needs your judgement"}[r["verdict"]]
+                evidence = [q["spec_evidence"]] + ([r["submittal_evidence"]] if r.get("submittal_evidence") else [])
+                mine.append(Flag(f"{bid}-{r['req_id']}", bid, "spec", "high" if r["verdict"] != "unclear" else "medium",
+                                 f"Specification: {q['text']} ({word})", r["explanation"], evidence))
+        out += sorted(mine, key=lambda f: _ORDER[f.severity])
+    return out
+
+
+def with_context(ws: Workspace, ev: dict) -> dict:
+    """A quote that starts mid-sentence gets the line before it, so it reads on its own."""
+    quote = ev.get("quote", "")
+    if not quote[:1].islower():
+        return ev
+    try:
+        store = DocStore(str(ws.project))
+        doc = store.ingest(str(ws.find(ev["doc_id"])))
+        found = verify(Evidence(doc_id=doc, page=ev["page"], quote=quote), store)
+        text = store.get_page(doc, ev["page"])
+        if not found.span:
+            return ev
+        before = [x.strip() for x in text[: found.span[0]].splitlines() if x.strip()]
+        if not before:
+            return ev
+        longer = " ".join([before[-1], text[found.span[0] : found.span[1]]])
+        return {**ev, "quote": " ".join(longer.split())}
+    except Exception:
+        return ev
+
+
+_CHOICES = [("accept", "✓ Acceptable risk", ""), ("ask", "? Ask the vendor", ""), ("deal", "✕ Deal-breaker", "bad")]
+
+
+def review(ws: Workspace, index: int) -> str:
+    run = Run(ws)
+    if not run.ready:
+        return _empty(ws, "Review flags")
+    flags = flags_for(ws, run)
+    triage = ws.settings.get("triage", {})
+    if not flags:
+        return "<h1>Review flags</h1>" + card("", "<p>No red flags were found.</p>")
+    if index >= len(flags):
+        rows = []
+        for bid in run.bids["ranking_after"]:
+            mine = [f for f in flags if f.bid == bid]
+            count = lambda c: sum(1 for f in mine if triage.get(f.id) == c)
+            deal = count("deal")
+            rows.append(f"<tr><td><b>{e(ws.vendor(bid))}</b></td><td>{count('accept')}</td><td>{count('ask')}</td>"
+                        f"<td>{pill(str(deal) + ' deal-breaker' + ('s' if deal != 1 else ''), 'bad') if deal else '0'}</td>"
+                        f"<td>{sum(1 for f in mine if f.id not in triage)}</td></tr>")
+        done = (f'<table><tr><th>Vendor</th><th>Acceptable</th><th>To ask</th><th>Deal-breakers</th><th>Not reviewed</th></tr>{"".join(rows)}</table>'
+                f'<p><a class="cta" href="{e(url(ws, "decide"))}">Go to the decision &rarr;</a> <a href="{e(url(ws, "review", i=0))}">Start the review again</a></p>')
+        return "<h1>Review complete</h1>" + card("What you decided", done, "done")
+    f = flags[index]
+    mine = [x for x in flags if x.bid == f.bid]
+    position = mine.index(f) + 1
+    percent = int(100 * index / len(flags))
+    chosen = triage.get(f.id)
+    evidence = "".join(
+        f"<div><small>{e('The specification says' if f.kind == 'spec' and n == 0 else 'The vendor wrote' if f.kind == 'spec' else 'The bid says')}</small>{quote_html(ws, with_context(ws, ev))}</div>"
+        for n, ev in enumerate(f.evidence)
+    ) or "<p class='dim'>No quote: the vendor does not mention it.</p>"
+    buttons = "".join(
+        f'<form method="post" action="/triage">{hidden(ws=ws.id, flag=f.id, choice=value, next=index + 1)}'
+        f'<button class="{"cta" if chosen == value else tone}">{e(label)}</button></form>'
+        for value, label, tone in _CHOICES
+    )
+    back = f'<a href="{e(url(ws, "review", i=index - 1))}">&larr; Back</a>' if index else ""
+    skip = f'<a href="{e(url(ws, "review", i=index + 1))}">Skip &rarr;</a>'
+    tone = {"high": "bad", "medium": "warn", "low": ""}[f.severity]
+    return (
+        f'<h1>Review flags</h1><div class="progress"><i style="width:{percent}%"></i></div>'
+        f'<p class="dim">{e(ws.vendor(f.bid))}: flag {position} of {len(mine)} &middot; overall {index + 1} of {len(flags)}</p>'
+        + card("", f'<p>{pill({"high": "serious", "medium": "worth checking", "low": "for information"}[f.severity], tone)} '
+                   f'{pill("specification" if f.kind == "spec" else "bid wording")}</p><h2>{e(f.title)}</h2>'
+                   f'<p>{e(f.why)}</p><div class="two">{evidence}</div>'
+                   f'<h3>What do you want to do about it?</h3><div class="choices">{buttons}</div><p>{back} &nbsp; {skip}</p>'
+                   + (f"<p class='dim'>You marked this: {e(dict((v, l) for v, l, _ in _CHOICES)[chosen])}</p>" if chosen else ""))
+    )
+
+
 # ------------------------------------------------------------------- specs
 
 
@@ -411,7 +561,8 @@ def specs(ws: Workspace) -> str:
 
 def award_letter(ws: Workspace, run: Run, bid: str) -> tuple[str, str]:
     row = next(r for r in run.bids["repriced"] if r["bid"] == bid)
-    open_items = run.problems(bid)
+    triage = ws.settings.get("triage", {})
+    open_items = run.problems(bid) + [f.title for f in flags_for(ws, run) if f.bid == bid and triage.get(f.id) in ("ask", "deal")]
     lines = [f"Dear {ws.vendor(bid)},", "",
              f"Following our review of your offer for the {EQUIPMENT[ws.settings['equipment']]} package, we intend to proceed with you.",
              f"Your quoted price: {money(row['quoted'])}.",
@@ -453,6 +604,9 @@ def decide(ws: Workspace) -> str:
                       f'<label>Promised ship date<input type="date" name="ship" value="{e(default_ship)}" required></label>'
                       + ('<label class="check-box"><input type="checkbox" name="accept" required> I have read the problems above</label>' if problems else "")
                       + f'<button class="cta">Choose {e(ws.vendor(bid))}</button></form>')
+        breakers = sum(1 for f in flags_for(ws, run) if f.bid == bid and s.get("triage", {}).get(f.id) == "deal")
+        if breakers:
+            facts.append(pill(f"you marked {breakers} deal-breaker{'s' if breakers != 1 else ''}", "bad"))
         mine = " chosen" if chosen == bid else ""
         cards.append(f'<section class="option{mine}"><h2>{e(ws.vendor(bid))} {pill("your choice", "ok") if mine else ""}</h2><p>{" ".join(facts)}</p>'
                      f"<details{' open' if len(problems) <= 4 else ''}><summary>{len(problems)} things to resolve</summary><ul>{items}</ul></details>{action}</section>")
@@ -460,15 +614,17 @@ def decide(ws: Workspace) -> str:
     if chosen:
         subject, body = award_letter(ws, run, chosen)
         email = s.get("vendor_emails", {}).get(chosen, "")
-        top += card(f"Letter to {ws.vendor(chosen)}", f"<pre>{e(body)}</pre><p>{gmail(email, subject, body)} "
+        top += card(f"Letter to {ws.vendor(chosen)}", f"<pre>{e(body)}</pre><p>{send_box(ws, email, subject, body)} "
                     f'<a href="{e(url(ws, "delivery"))}">Track the delivery &rarr;</a></p>{post("/unchoose", ws, "Change my choice", "link")}', "done")
     questions = []
     for bid, asked in sorted(run.bids.get("clarification_questions", {}).items()):
         if not asked:
             continue
         email = s.get("vendor_emails", {}).get(bid, "")
+        marked = [f.title for f in flags_for(ws, run) if f.bid == bid and ws.settings.get("triage", {}).get(f.id) == "ask"]
+        asked = list(asked) + [f"You flagged: {t}" for t in marked]
         body = "\n".join([f"Dear {ws.vendor(bid)},", "", "Please clarify the following points in your offer:", ""] + [f"{n}. {q}" for n, q in enumerate(asked[:12], 1)] + ["", "Kind regards"])
-        questions.append(f"<details><summary>{e(ws.vendor(bid))}: {len(asked)} questions</summary><pre>{e(body)}</pre><p>{gmail(email, 'Clarification on your bid', body)}</p></details>")
+        questions.append(f"<details><summary>{e(ws.vendor(bid))}: {len(asked)} questions</summary><pre>{e(body)}</pre><p>{send_box(ws, email, 'Clarification on your bid', body, 'Approve and send these questions')}</p></details>")
     return top + "".join(cards) + card("Ask the vendors first", "".join(questions) or "<p class='dim'>No questions.</p>")
 
 
@@ -509,13 +665,15 @@ def delivery(ws: Workspace) -> str:
     for m in reversed(envelope.result["outbox"]):
         subject, body = m["subject"], m["body"].split("\nRecords used:")[0].strip()
         if m["status"] == "awaiting_approval":
-            buttons = post("/track-answer", ws, "Approve", "cta", approval_id=m["approval_id"], decision="approved") + post("/track-answer", ws, "Reject", "", approval_id=m["approval_id"], decision="rejected")
+            label = "Approve and send from Gmail" if mail.configured() else "Approve"
+            buttons = (post("/track-answer", ws, label, "cta", approval_id=m["approval_id"], decision="approved", send="1")
+                       + post("/track-answer", ws, "Reject", "", approval_id=m["approval_id"], decision="rejected"))
             state = pill("needs your approval", "warn")
         elif m["status"] == "rejected":
             buttons, state = "", pill("rejected", "bad")
         else:
-            to = next((ws.settings.get("vendor_emails", {}).get(ws.settings.get("chosen") or "", "") for _ in [0] if m["to"] != "project-manager"), "")
-            buttons, state = gmail(to, subject, body), pill("ready to send", "ok")
+            to = mail.approver() if m["to"] == "project-manager" else ws.settings.get("vendor_emails", {}).get(ws.settings.get("chosen") or "", "")
+            buttons, state = send_box(ws, to, subject, body, back="delivery"), pill("approved", "ok")
         messages.append(f'<div class="check"><p>{state} <b>{e(ACTIONS.get(m["step"], m["step"]))}</b> &rarr; {e(m["to"])} <span class="dim">{day(m["sim_date"])}</span></p>'
                         f"<details><summary>{e(subject)}</summary><pre>{e(m['body'])}</pre></details>{buttons}</div>")
     return (head + orders + clock + card("Tell it what happened", event) + card("Problems right now", f"<ul>{risks}</ul>")
@@ -534,7 +692,8 @@ def answers(ws: Workspace) -> str:
         cites = "".join(quote_html(ws, c) for c in item["citations"])
         tone = pill("backed by quotes", "ok") if item["supported"] else pill("not found", "warn")
         dropped = f"<p class='dim'>{item['rejected']} quote(s) from the model failed the check and were removed.</p>" if item["rejected"] else ""
-        blocks.append(card(item["question"], f"<p>{tone}</p><p>{e(item['answer'])}</p>{cites}{dropped}"))
+        say = f'<button type="button" class="link" data-say="{e(item["answer"])}">🔊 Read aloud</button>'
+        blocks.append(card(item["question"], f"<p>{tone} {say}</p><p>{e(item['answer'])}</p>{cites}{dropped}"))
     return "<h1>Answers</h1>" + "".join(blocks)
 
 

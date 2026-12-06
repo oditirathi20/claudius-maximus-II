@@ -139,10 +139,12 @@ def _sentence_lines(store, doc_id: str):
     lines = list(_lines(store, doc_id))
     for i, (page, line) in enumerate(lines):
         quote = line
+        if i and lines[i - 1][0] == page and line[:1].islower() and not lines[i - 1][1].endswith((".", ":", ";")):
+            quote = f"{lines[i - 1][1]} {line}"  # the sentence began on the line above
         if i + 1 < len(lines):
             next_page, following = lines[i + 1]
             if next_page == page and not line.endswith((".", ":", ";")) and following[:1].islower():
-                quote = f"{line} {following}"
+                quote = f"{quote} {following}"
         yield page, line, quote
 
 
@@ -216,6 +218,9 @@ _EXCLUSION_RES = (
 )
 
 
+_NOTHING_EXCLUDED = re.compile(r"\b(nothing else|no other|none of)\b[^.]{0,60}\b(exclu\w+|not included)\b", re.I)
+
+
 def rule_hidden_exclusions(store, doc_id: str, ctx: BidContext) -> list[Finding]:
     """Scope exclusions stated away from the price table.
 
@@ -225,6 +230,8 @@ def rule_hidden_exclusions(store, doc_id: str, ctx: BidContext) -> list[Finding]
     seen: set[tuple[int, str]] = set()
     previous_hit = False
     for page, line, quote in _sentence_lines(store, doc_id):
+        if _NOTHING_EXCLUDED.search(quote):
+            continue  # "nothing else is excluded" is the opposite of an exclusion
         own = any(rx.search(line) for rx in _EXCLUSION_RES)
         # Also catch a phrase broken across the two lines.
         split = not own and quote != line and any(rx.search(quote) for rx in _EXCLUSION_RES)
