@@ -537,8 +537,15 @@ _FREIGHT_MAP = {
 }
 
 # Price table lines.
+# A total line as vendors really write it: 'TOTAL: 15,635,000 INR (incl. GST; excl. options)',
+# 'Grand Total - Rs. 1,56,35,000', 'Total Price (USD): $1,234,567'. The amount may use
+# western (1,234,567) or Indian (12,34,567) grouping, with a currency before or after it.
+_CURRENCY = r"(?:INR|Rs\.?|USD|EUR|GBP|US\$|[$€£₹])"
+_AMOUNT = r"(\d{1,3}(?:,\d{2,3})*(?:\.\d+)?|\d+(?:\.\d+)?)"
 _TOTAL_RE = re.compile(
-    r"^\s*TOTAL\b\s*(?:\([^)]*\))?\s*:?\s*(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*$")
+    r"^\s*(?:GRAND\s+)?TOTAL(?:\s+(?:PRICE|BID\s+PRICE|QUOTED\s+PRICE|AMOUNT|COST|CONTRACT\s+PRICE|VALUE))?\b\s*"
+    r"(?:\([^)]*\))?\s*[:\-]?\s*" + _CURRENCY + r"?\s*" + _AMOUNT + r"(?:\s*" + _CURRENCY + r")?\b(?:\s.*)?$",
+    re.IGNORECASE)
 _SUBTOTAL_RE = re.compile(
     r"^\s*Subtotal\b\s*(?:\([^)]*\))?\s*:?\s*(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*$",
     re.I)
@@ -812,8 +819,10 @@ def _price_field(pages: dict[int, str]) -> Field:
     for p, line in _page_lines(pages):
         m = _TOTAL_RE.match(line)
         if m:
-            return Field(float(m.group(1).replace(",", "")), page=p,
-                         quote=line.strip())
+            value = float(m.group(1).replace(",", ""))
+            if value < 100:  # "Total: 3 years" is not a price
+                continue
+            return Field(value, page=p, quote=line.strip())
     return Field(None, REASON_NOT_FOUND)
 
 
@@ -1000,6 +1009,37 @@ def _base_vs_options_field(table: PriceTable | None) -> Field:
     return Field(scope, page=page, quote=quote)
 
 
+_DELIVERY_DATE_RE = re.compile(
+    r"(?:site\s+delivery|delivery\s+(?:at\s+site|deadline|date|by|on)|deliver(?:y|ed)\s+(?:by|on|before))",
+    re.IGNORECASE)
+_DMY_RE = re.compile(r"(\d{1,2})[-/ ]([A-Za-z]{3,9})[-/ ,]*(\d{4})")
+
+
+def _delivery_date_field(pages: dict[int, str], as_of: date) -> Field | None:
+    """Lead time from a stated delivery DATE ("Site delivery by 15-Aug-2027"), in days from `as_of`.
+
+    The date may sit on the line below its label (table cells). The quote is the label line
+    plus the date line, so it still verifies against the page.
+    """
+    for p in sorted(pages):
+        lines = [ln.strip() for ln in pages[p].splitlines() if ln.strip()]
+        for i, line in enumerate(lines):
+            if not _DELIVERY_DATE_RE.search(line) or re.search(r"drawing|ITP|submit", line, re.IGNORECASE):
+                continue
+            window = line if _first_date(line)[0] or _DMY_RE.search(line) else (line + " " + lines[i + 1] if i + 1 < len(lines) else line)
+            when = _first_date(window)[0]
+            if when is None:
+                m = _DMY_RE.search(window)
+                if m and m.group(2)[:3].lower() in _MONTHS:
+                    try:
+                        when = date(int(m.group(3)), _MONTHS[m.group(2)[:3].lower()], int(m.group(1)))
+                    except ValueError:
+                        when = None
+            if when is not None and when > as_of:
+                return Field((when - as_of).days, page=p, quote=window)
+    return None
+
+
 def extract_commercial(doc_id: str, store, as_of: date) -> CommercialTerms:
     """Extract the commercial terms of one bid document (T115).
 
@@ -1028,7 +1068,7 @@ def extract_commercial(doc_id: str, store, as_of: date) -> CommercialTerms:
         payment_milestones=_payment_field(pages),
         escalation=_escalation_field(pages),
         warranty_months=_warranty_field(pages),
-        lead_time_days=_lead_time_field(pages),
+        lead_time_days=_delivery_date_field(pages, as_of) or _lead_time_field(pages),
         partial_shipment=_partial_field(pages),
         base_vs_options=_base_vs_options_field(table),
         price_table=table,

@@ -7,7 +7,7 @@ the adders and ranks. Adders are assumptions, never quoted facts.
 from __future__ import annotations
 
 import os
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from common.docstore import DocStore
@@ -17,7 +17,7 @@ from agents.bid_leveler import checklist as checklist_mod
 from agents.bid_leveler import mapper, pricing, ranking, state
 from agents.bid_leveler.commercial import extract_commercial, parse_warranty
 from agents.bid_leveler.models import Adder, Recommendation, RepricedBid
-from agents.bid_leveler.redflags import BidContext, run_red_flags
+from agents.bid_leveler.redflags import BidContext, make_finding, run_red_flags
 from agents.bid_leveler.result import build_result
 
 HERE = Path(__file__).resolve().parent
@@ -84,7 +84,7 @@ def map_bid(job_id: str, bid_doc_id: str, checklist_id: str) -> dict:
     return result.model_dump(mode="json")
 
 
-def _price(bid_id: str, quoted: float, bid_map, rows: dict, assumptions: list[dict]) -> RepricedBid:
+def _price(bid_id: str, quoted: float, bid_map, rows: dict, assumptions: list[dict], currency: str = "USD") -> RepricedBid:
     required = [r for r in rows.values() if r.required]
     status = {r.row_id: bid_map.rows[r.row_id].status for r in required}
     priced = pricing.level_bids(
@@ -102,7 +102,7 @@ def _price(bid_id: str, quoted: float, bid_map, rows: dict, assumptions: list[di
     covered = {a.row_id for a in adders}
     unpriced = [k for k in excluded if k not in covered]
     return RepricedBid(
-        bid=bid_id, quoted=quoted, adders=adders, leveled_total=priced["leveled_total"],
+        bid=bid_id, quoted=quoted, adders=adders, leveled_total=priced["leveled_total"], currency=currency,
         excluded_rows=excluded, unclear_rows=[k for k, v in status.items() if v in ("unclear", "conflicting")],
         unpriced_rows=unpriced, needs_human=bool(unpriced),
     )
@@ -142,7 +142,8 @@ def level_bids(
         _apply_terms(store, doc_id, bid_map, terms, warranty, rows)
         state.save_map(bid_map)
         maps[bid_id] = bid_map
-        repriced.append(_price(bid_id, float(price), bid_map, rows, rules))
+        money_code = str(terms.currency.value or "USD").upper()[:3]
+        repriced.append(_price(bid_id, float(price), bid_map, rows, rules, money_code if money_code.isalpha() else "USD"))
         quoted_bids.append({"bid_id": bid_id, "quoted_price": float(price)})
         window = int(os.getenv("KAYA_AWARD_WINDOW_DAYS", "45"))
         context = BidContext(need_by=needed, order_date=as_of, spec_warranty_months=warranty, award_window_days=window)
@@ -155,6 +156,19 @@ def level_bids(
                 "finding_id": f"{bid_id}-{flag.finding_id}", "vendor": bid_id, "specialist": "bid_leveler",
                 "summary": f"{bid_id}: {flag.summary}",
                 "assumptions": list(flag.assumptions) + [f"order date assumed {as_of.isoformat()}", f"award expected within {window} days"],
+            }))
+        field = terms.lead_time_days
+        if field.value and field.quote and not any(f.finding_id.startswith(f"{bid_id}-rf-lead_time") for f in findings):
+            arrival = as_of + timedelta(days=int(field.value))
+            late = needed is not None and arrival > needed
+            summary = (f"Delivery {arrival.isoformat()} ({int(field.value)} days after the assumed order date)"
+                       + (f", {(arrival - needed).days} days after the need-by date {needed.isoformat()}" if late else ""))
+            note = make_finding(store, doc_id, "lead_time", "risk" if late else "info", summary, [(field.page, field.quote)],
+                                action="Ask the vendor to confirm or accelerate delivery." if late else None)
+            findings.append(note.model_copy(update={
+                "finding_id": f"{bid_id}-{note.finding_id}", "vendor": bid_id, "specialist": "bid_leveler",
+                "summary": f"{bid_id}: {summary}", "lead_time_days": int(field.value),
+                "assumptions": [f"order date assumed {as_of.isoformat()}"],
             }))
 
     if not repriced:

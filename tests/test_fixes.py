@@ -71,3 +71,46 @@ def test_junk_bid_upload_warns_and_blocks_an_empty_run(tmp_path, monkeypatch) ->
     assert ws.price_of("bidA") is None
     with pytest.raises(ValueError, match="readable total price"):
         ws.new_run("Award the switchgear package for Project junk by 2027-03-01")
+
+
+@pytest.mark.parametrize("line,expected", [
+    ("TOTAL: 1,252,680", 1252680.0),
+    ("TOTAL: 15,635,000 INR (Base Scope Incl. Commissioning, Freight & 18% GST;", 15635000.0),
+    ("Grand Total - Rs. 1,56,35,000", 15635000.0),
+    ("Total Price (USD): $1,234,567.50", 1234567.5),
+    ("TOTAL 987654 EUR", 987654.0),
+])
+def test_total_lines_as_vendors_write_them(line, expected) -> None:
+    from agents.bid_leveler.commercial import _price_field
+
+    field = _price_field({1: "Item list\n" + line + "\nMore text"})
+    assert field.value == expected and field.quote == line.strip()
+
+
+@pytest.mark.parametrize("line", ["Total: 3 years", "TOTAL: 18%", "Total Taxes: 2,385,000", "Total liability shall not exceed the price"])
+def test_lines_that_are_not_a_price_are_ignored(line) -> None:
+    from agents.bid_leveler.commercial import _price_field
+
+    assert _price_field({1: line}).value is None
+
+
+def test_lead_time_is_read_from_a_stated_delivery_date() -> None:
+    import datetime as dt
+
+    from agents.bid_leveler.commercial import _delivery_date_field
+
+    pages = {2: "Scope\nDelivery deadline at site\n15-Aug-2027 (6 weeks ahead)\nGA drawings within 2 weeks of PO"}
+    field = _delivery_date_field(pages, dt.date(2026, 12, 20))
+    assert field.value == 238 and "15-Aug-2027" in field.quote
+    assert _delivery_date_field({1: "Delivery by 1-Jan-2027"}, dt.date(2026, 12, 20)).value == 12
+    assert _delivery_date_field({1: "GA drawings delivery by 1-Jan-2027"}, dt.date(2026, 12, 20)) is None
+    assert _delivery_date_field({1: "ITP submit and delivery by 1-Jan-2027"}, dt.date(2026, 12, 20)) is None
+
+
+def test_vendor_names_come_from_the_file_name_or_the_first_page() -> None:
+    from ui.workspace import guess_vendor, name_from_filename
+
+    assert name_from_filename("Bid 01 Apex Thermal Engineering Pvt. Ltd..pdf") == "Apex Thermal Engineering Pvt. Ltd"
+    assert name_from_filename("bidA.pdf") == ""
+    assert guess_vendor(["Bid-01 | Package: Chiller | Reference Spec: X", "Apex Thermal Engineering Pvt. Ltd."]) == "Apex Thermal Engineering Pvt. Ltd."
+    assert guess_vendor(["BOLT & CO. ELECTRICAL", "Letter"]) == "Bolt & Co. Electrical"

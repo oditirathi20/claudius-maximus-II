@@ -40,8 +40,14 @@ def e(value) -> str:
     return escape(str(value), quote=True)
 
 
+_SYMBOL = {"USD": "$"}
+_currency = "USD"
+
+
 def money(value) -> str:
-    return f"${value:,.0f}"
+    """Amount in the bids' own currency (set from the latest run)."""
+    symbol = _SYMBOL.get(_currency, _currency + " ")
+    return f"{symbol}{value:,.0f}"
 
 
 def day(value) -> str:
@@ -118,6 +124,9 @@ class Run:
             job_id = self.job["job_id"]
             self.steps = store.get_steps_by_job(job_id)
             self.out = {s["step_id"]: (store.get_step_output(s["step_id"]) or {}) for s in self.steps}
+            global _currency
+            first = (self.out.get("step-2-bid-leveler", {}).get("repriced") or [{}])[0]
+            _currency = str(first.get("currency") or "USD")
             for row in store.get_findings_by_job(job_id):
                 data = row["json"]
                 self.findings.append(json.loads(data) if isinstance(data, str) else data)
@@ -241,7 +250,7 @@ def overview(ws: Workspace) -> str:
     form = (
         f'<form method="post" action="/analyse" class="grid">{hidden(ws=ws.id)}'
         f'<label>Needed on site by<input type="date" name="need_by" value="{e(s.get("need_by") or "")}" required></label>'
-        f'<label>Budget (USD, optional)<input name="budget" inputmode="numeric" value="{e(int(s["budget"]) if s.get("budget") else "")}"></label>'
+        f'<label>Budget (same currency as the bids, optional)<input name="budget" inputmode="numeric" value="{e(int(s["budget"]) if s.get("budget") else "")}"></label>'
         f'<label>Order date assumed<input type="date" name="as_of" value="{e(s.get("as_of") or date.today().isoformat())}"></label>'
         f'<button class="cta">{"Run again" if run.job else "Run analysis"} &rarr;</button></form>'
         "<p class='dim'>Page text is sent to OpenAI to be read; results stay on this computer. A first run takes a few minutes.</p>"

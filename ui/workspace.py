@@ -91,17 +91,17 @@ class Workspace:
         raise KeyError(f"no such document: {name}")
 
     def vendor(self, bid: str) -> str:
-        """The vendor's name as written at the top of its bid."""
+        """The vendor's name: as typed, else from the file name, else from the bid's first page."""
         named = self.settings.get("vendors", {}).get(bid)
         if named:
             return named
         try:
             store = DocStore(str(self.project))
             doc = store.ingest(str(next(p for p in self.files("bids") if p.stem == bid)))
-            first = next(x.strip() for x in store.get_page(doc, 1).splitlines() if x.strip())
+            lines = [x.strip() for x in store.get_page(doc, 1).splitlines() if x.strip()]
         except Exception:
             return bid
-        return (first.title() if first.isupper() else first)[:60]
+        return guess_vendor(lines) or bid
 
     def add_document(self, kind: str, filename: str, content: bytes, bid: str = "", vendor: str = "") -> Path:
         suffix = Path(filename).suffix.lower()
@@ -148,8 +148,9 @@ class Workspace:
         if kind == "bid":
             names = {**self.settings.get("vendors", {})}
             names.pop(bid, None)
-            if vendor.strip():
-                names[bid] = vendor.strip()[:60]
+            chosen = vendor.strip()[:60] or name_from_filename(filename)
+            if chosen:
+                names[bid] = chosen
             self.save(vendors=names)
         return target
 
@@ -242,6 +243,35 @@ class Workspace:
 
     def store(self) -> Store | None:
         return Store(self.db) if Path(self.db).exists() else None
+
+
+# --------------------------------------------------------------- vendor names
+
+_COMPANY = re.compile(r"(?i)\b(pvt|ltd|limited|inc|corp|corporation|llc|llp|gmbh|co|company|industries|systems|engineering|technologies|electric\w*|power|group)\b")
+
+
+def clean_name(text: str) -> str:
+    text = re.sub(r"[^\x20-\x7e]", " ", text)
+    return " ".join(text.split())[:60]
+
+
+def name_from_filename(filename: str) -> str:
+    """'Bid 01 Apex Thermal Engineering Pvt. Ltd..pdf' becomes 'Apex Thermal Engineering Pvt. Ltd.'"""
+    stem = re.sub(r"\.[A-Za-z0-9]{2,4}$", "", filename)
+    stem = re.sub(r"(?i)^\s*(bid|quote|quotation|offer|proposal|tender)[\s_\-]*(no\.?|number)?[\s_\-]*\d*[\s_\-]*", "", stem)
+    stem = clean_name(stem.replace("_", " ")).strip(" -.")
+    words = stem.split()
+    return stem if len(words) >= 2 or _COMPANY.search(stem) else ""
+
+
+def guess_vendor(lines: list[str]) -> str:
+    """The first line near the top of a bid that reads like a company name, else its first line."""
+    for line in lines[:15]:
+        if _COMPANY.search(line) and len(line) <= 70 and not re.search(r"(?i)package|reference|spec|bid ref|date", line):
+            return clean_name(line.title() if line.isupper() else line)
+    first = lines[0] if lines else ""
+    first = first.split("|")[0]
+    return clean_name(first.title() if first.isupper() else first)
 
 
 # ------------------------------------------------------------ friendly errors
