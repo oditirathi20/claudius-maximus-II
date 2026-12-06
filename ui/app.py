@@ -60,7 +60,7 @@ blockquote{margin:4px 0;padding:6px 12px;border-left:4px solid #b9c6de;backgroun
 .check{border-top:1px solid var(--line);padding:10px 0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.two small{color:var(--dim)}
 .phases{list-style:none;padding:0}.phases li{display:flex;gap:12px;padding:8px 0;color:var(--dim)}.phases li>span{width:26px;height:26px;border-radius:50%;background:#e7ebf3;display:grid;place-items:center}.phases li.done,.phases li.now{color:var(--ink)}.phases li.done>span{background:var(--ok);color:#fff}
 .spin{width:15px;height:15px;border:3px solid #b9c6de;border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
-.mic{color:#fff;border-color:#4b6cb7;background:#22345c}.mic.live{background:#b3261e;border-color:#b3261e}.auto input{padding:0;width:16px;height:16px}.auto{color:#bcd0ff;font-size:12px;display:flex;gap:4px;align-items:center;white-space:nowrap}
+.mic{color:#fff;border-color:#4b6cb7;background:#22345c}.mic.live{background:#b3261e;border-color:#b3261e}.ask .auto input{flex:none;padding:0;width:16px;height:16px;min-width:0}.auto{color:#bcd0ff;font-size:12px;display:flex;gap:4px;align-items:center;white-space:nowrap}
 .gmail{background:#fff3d6;color:#7a4b00;font-size:12px;padding:4px 22px}.gmail.on{background:#e4f5ec;color:#126b3a}
 .progress{height:8px;background:#e3e8f1;border-radius:6px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:var(--accent)}
 .choices{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}.choices button{padding:12px 20px;font-size:16px}.choices button.bad{color:var(--bad);border-color:var(--bad)}
